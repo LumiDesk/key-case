@@ -199,62 +199,38 @@ ThemeData buildKeyCaseTheme({
     ),
   );
 
-  final textTheme = applyKcFontVariations(
-    base.textTheme.copyWith(
-      headlineMedium: base.textTheme.headlineMedium?.copyWith(
-        fontSize: 22,
-        fontWeight: FontWeight.w800,
-        height: 1.2,
-      ),
-      headlineSmall: base.textTheme.headlineSmall?.copyWith(
-        fontSize: 19,
-        fontWeight: FontWeight.w700,
-        height: 1.2,
-      ),
-      titleLarge: base.textTheme.titleLarge?.copyWith(
-        fontSize: 17,
-        height: 1.25,
-      ),
-      titleMedium: base.textTheme.titleMedium?.copyWith(
-        fontSize: 15,
-        height: 1.25,
-        fontWeight: FontWeight.w600,
-      ),
-      titleSmall: base.textTheme.titleSmall?.copyWith(
-        fontSize: 13,
-        height: 1.25,
-      ),
-      bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 14, height: 1.4),
-      bodyMedium: base.textTheme.bodyMedium?.copyWith(
-        fontSize: 13,
-        height: 1.4,
-      ),
-      bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 12, height: 1.35),
-      labelLarge: base.textTheme.labelLarge?.copyWith(
-        fontSize: 12,
-        height: 1.25,
-      ),
-      labelMedium: base.textTheme.labelMedium?.copyWith(
-        fontSize: 11,
-        height: 1.25,
-      ),
-      labelSmall: base.textTheme.labelSmall?.copyWith(
-        fontSize: 10,
-        height: 1.2,
-      ),
+  final textTheme = base.textTheme.copyWith(
+    headlineMedium: base.textTheme.headlineMedium?.copyWith(
+      fontSize: 22,
+      fontWeight: FontWeight.w800,
+      height: 1.2,
     ),
-    preferences.fontPreference,
-  );
-  final primaryTextTheme = applyKcFontVariations(
-    base.primaryTextTheme,
-    preferences.fontPreference,
+    headlineSmall: base.textTheme.headlineSmall?.copyWith(
+      fontSize: 19,
+      fontWeight: FontWeight.w700,
+      height: 1.2,
+    ),
+    titleLarge: base.textTheme.titleLarge?.copyWith(fontSize: 17, height: 1.25),
+    titleMedium: base.textTheme.titleMedium?.copyWith(
+      fontSize: 15,
+      height: 1.25,
+      fontWeight: FontWeight.w600,
+    ),
+    titleSmall: base.textTheme.titleSmall?.copyWith(fontSize: 13, height: 1.25),
+    bodyLarge: base.textTheme.bodyLarge?.copyWith(fontSize: 14, height: 1.4),
+    bodyMedium: base.textTheme.bodyMedium?.copyWith(fontSize: 13, height: 1.4),
+    bodySmall: base.textTheme.bodySmall?.copyWith(fontSize: 12, height: 1.35),
+    labelLarge: base.textTheme.labelLarge?.copyWith(fontSize: 12, height: 1.25),
+    labelMedium: base.textTheme.labelMedium?.copyWith(
+      fontSize: 11,
+      height: 1.25,
+    ),
+    labelSmall: base.textTheme.labelSmall?.copyWith(fontSize: 10, height: 1.2),
   );
 
   return base.copyWith(
     textTheme: textTheme,
-    primaryTextTheme: primaryTextTheme,
     extensions: <ThemeExtension<dynamic>>[
-      KcFontTheme(preference: preferences.fontPreference),
       AnchoredMenuThemeData(
         surfaceColor: kcElevatedSurfaceColor(brightness),
         borderColor: isDark ? Colors.white.withValues(alpha: 0.12) : kcLine,

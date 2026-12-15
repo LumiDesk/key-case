@@ -451,7 +451,6 @@ class _TokenPanel extends StatelessWidget {
                                   : hiddenOtpCode(formatted),
                               effect: codeEffect,
                               style: kcFontWeightStyle(
-                                context,
                                 FontWeight.w700,
                                 base: theme.textTheme.headlineMedium?.copyWith(
                                   fontSize: 30,

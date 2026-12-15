@@ -4,6 +4,15 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+### Changed
+
+- The bundled app font is now IBM Plex Sans SC, with Regular and Bold styles for
+  Chinese and Latin text.
+
+### Fixed
+
+- Revealing a hidden verification code no longer changes the width of its capsule.
+
 ## [1.2.1] - 2026-12-15
 
 ### Added

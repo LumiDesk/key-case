@@ -56,7 +56,6 @@ class KcSettingsRow extends StatelessWidget {
                   Text(
                     title,
                     style: kcFontWeightStyle(
-                      context,
                       FontWeight.w500,
                       base: theme.textTheme.bodyLarge?.copyWith(
                         color: destructive ? dangerColor : null,
@@ -243,7 +242,6 @@ class KcMenuRow<T> extends StatelessWidget {
             Text(
               title,
               style: kcFontWeightStyle(
-                context,
                 FontWeight.w500,
                 base: theme.textTheme.bodyLarge,
               ),
@@ -293,7 +291,6 @@ class KcValueRow extends StatelessWidget {
             Text(
               label,
               style: kcFontWeightStyle(
-                context,
                 FontWeight.w500,
                 base: theme.textTheme.bodyLarge,
               ),
@@ -367,7 +364,6 @@ class KcLabeledField extends StatelessWidget {
           child: Text(
             label,
             style: kcFontWeightStyle(
-              context,
               FontWeight.w600,
               base: theme.textTheme.labelLarge?.copyWith(
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.62),

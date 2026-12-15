@@ -267,7 +267,6 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                         child: Text(
                           l10n.actionSave,
                           style: kcFontWeightStyle(
-                            context,
                             FontWeight.w700,
                             base: theme.textTheme.titleSmall?.copyWith(
                               color: theme.colorScheme.primary,
@@ -529,7 +528,6 @@ class _EditorIconRow extends StatelessWidget {
             child: Text(
               AppLocalizations.of(context).editorIcon,
               style: kcFontWeightStyle(
-                context,
                 FontWeight.w500,
                 base: Theme.of(context).textTheme.bodyLarge,
               ),

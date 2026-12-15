@@ -42,7 +42,6 @@ class LetterAvatar extends StatelessWidget {
       child: Text(
         letter,
         style: kcFontWeightStyle(
-          context,
           FontWeight.w800,
           base: TextStyle(color: color, fontSize: size * 0.42),
         ),
@@ -323,7 +322,7 @@ class _KcAnimatedCodeState extends State<KcAnimatedCode>
   }
 }
 
-/// 验证码胶囊：等宽数字 + 点击复制。
+/// 验证码胶囊：等宽数字 + 点击复制；槽位兼容数字与圆点，揭开时不跳宽。
 class KcCodeCapsule extends StatelessWidget {
   const KcCodeCapsule({
     super.key,
@@ -345,6 +344,19 @@ class KcCodeCapsule extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final color = theme.colorScheme.onSurface;
+    final hiddenText = hiddenOtpCode(code);
+    final style = kcFontWeightStyle(
+      FontWeight.w700,
+      base: theme.textTheme.titleMedium?.copyWith(
+        color: color,
+        letterSpacing: 0.6,
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      ),
+    );
+    final slotWidth = math.max(
+      _measureWidth(context, code, style),
+      _measureWidth(context, hiddenText, style),
+    );
     return Semantics(
       button: true,
       label: hidden ? l10n.detailShowCode : l10n.actionCopy,
@@ -357,18 +369,13 @@ class KcCodeCapsule extends StatelessWidget {
             onTap: onTap,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              child: KcAnimatedCode(
-                text: hidden ? hiddenOtpCode(code) : code,
-                effect: effect,
-                style: kcFontWeightStyle(
-                  context,
-                  FontWeight.w700,
-                  base: theme.textTheme.titleMedium?.copyWith(
-                    color: color,
-                    letterSpacing: 0.6,
-                    fontFeatures: const <FontFeature>[
-                      FontFeature.tabularFigures(),
-                    ],
+              child: SizedBox(
+                width: slotWidth,
+                child: Center(
+                  child: KcAnimatedCode(
+                    text: hidden ? hiddenText : code,
+                    effect: effect,
+                    style: style,
                   ),
                 ),
               ),
@@ -377,6 +384,22 @@ class KcCodeCapsule extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  static double _measureWidth(
+    BuildContext context,
+    String text,
+    TextStyle style,
+  ) {
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final width = painter.width;
+    painter.dispose();
+    return width;
   }
 }
 
@@ -420,7 +443,6 @@ class KcCountdownRing extends StatelessWidget {
               child: Text(
                 '$remaining',
                 style: kcFontWeightStyle(
-                  context,
                   FontWeight.w700,
                   base: theme.textTheme.labelSmall?.copyWith(
                     color: color,
@@ -646,7 +668,6 @@ class KcDetailRow extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: kcFontWeightStyle(
-                  context,
                   FontWeight.w500,
                   base: theme.textTheme.bodyLarge,
                 ),
