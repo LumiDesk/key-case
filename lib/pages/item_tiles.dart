@@ -181,6 +181,7 @@ class _KcTokenTileState extends State<KcTokenTile> {
                               ?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface
                                     .withValues(alpha: 0.45),
+                                fontFamily: kcCodeFontFamily,
                                 letterSpacing: 2,
                                 fontFeatures: const <FontFeature>[
                                   FontFeature.tabularFigures(),

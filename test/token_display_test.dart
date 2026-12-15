@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keycase/app/app_typography.dart';
 import 'package:keycase/app/models/models.dart';
 import 'package:keycase/app/otp/otp.dart';
 import 'package:keycase/common_widgets.dart';
@@ -105,15 +106,23 @@ void main() {
     final formatted = formattedAt(secret);
     final nextFormatted = formattedAt(secret, offset: 1);
     final hiddenWidth = tester.getSize(find.byType(KcCodeCapsule).first).width;
+    final hiddenCode = tester.widget<KcHiddenOtpCode>(
+      find.byType(KcHiddenOtpCode).first,
+    );
     final hiddenCodeWidth = tester
         .getSize(find.byType(KcHiddenOtpCode).first)
         .width;
+    expect(hiddenCode.style?.fontFamily, kcCodeFontFamily);
 
     await tester.tap(find.byType(KcHiddenOtpCode).first);
     await tester.pump();
 
     expect(find.text(formatted), findsOneWidget);
     expect(find.text(nextFormatted), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text(formatted)).style?.fontFamily,
+      kcCodeFontFamily,
+    );
     expect(tester.getSize(find.byType(KcCodeCapsule).first).width, hiddenWidth);
     expect(tester.getSize(find.text(formatted)).width, hiddenCodeWidth);
 

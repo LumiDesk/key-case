@@ -8,6 +8,8 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 - Hidden verification codes now use full-size circles aligned with the digit
   positions instead of the much smaller bullet glyph.
+- Verification codes now use IBM Plex Mono, giving digits and Steam letters
+  the same character width.
 
 ## [1.2.2] - 2026-12-15
 

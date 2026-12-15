@@ -130,8 +130,8 @@ class KcHiddenOtpCode extends StatelessWidget {
     final size = painter.size;
     painter.dispose();
 
-    // IBM Plex Sans SC 的数字字高约为 0.75em；系统字体也在这一视觉范围内。
-    final diameter = (resolvedStyle.fontSize ?? 14) * 0.75;
+    // IBM Plex Mono 的数字字高约为 0.72em，同一字重下所有数字与字母等宽。
+    final diameter = (resolvedStyle.fontSize ?? 14) * 0.72;
     final centerY = boxes.isEmpty
         ? 0.0
         : boxes.map((box) => box.center.dy).reduce((a, b) => a + b) /
@@ -447,6 +447,7 @@ class KcCodeCapsule extends StatelessWidget {
       FontWeight.w700,
       base: theme.textTheme.titleMedium?.copyWith(
         color: color,
+        fontFamily: kcCodeFontFamily,
         letterSpacing: 3,
         fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
       ),

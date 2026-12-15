@@ -453,6 +453,7 @@ class _TokenPanel extends StatelessWidget {
                                 FontWeight.w700,
                                 base: theme.textTheme.headlineMedium?.copyWith(
                                   fontSize: 30,
+                                  fontFamily: kcCodeFontFamily,
                                   letterSpacing: 6,
                                   color: visible
                                       ? theme.colorScheme.onSurface
@@ -477,6 +478,7 @@ class _TokenPanel extends StatelessWidget {
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurface
                                         .withValues(alpha: 0.45),
+                                    fontFamily: kcCodeFontFamily,
                                     letterSpacing: 2.4,
                                   ),
                                 ),

@@ -41,7 +41,7 @@ lib/
 
 android/                       # 原生桥、Manifest、签名配置
 assets/iconpacks/              # 三套内置图标包（SVG + pack.json + LICENSE）
-assets/fonts/                  # 内置 IBM Plex Sans SC Regular/Bold 与许可证
+assets/fonts/                  # 内置 IBM Plex Sans SC、IBM Plex Mono 与许可证
 test/                          # 单元与 widget 测试
 docs/                          # 当前事实：设计、架构、测试、发版
 .agents/notes/                 # 设计与决策记录（为什么这么定、否掉了什么）

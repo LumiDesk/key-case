@@ -55,7 +55,7 @@ flutter:
   generate: true
 
   assets:
-    - assets/fonts/LICENSE-IBMPlexSansSC.txt
+    - assets/fonts/LICENSE-IBMPlex.txt
     # 内置图标包：目录声明不递归，必须把每套包的 SVG 子目录单独列出。
     - assets/iconpacks/aegis-simple-icons-v269/
     - assets/iconpacks/aegis-simple-icons-v269/SVG/
@@ -70,4 +70,10 @@ flutter:
         - asset: assets/fonts/IBMPlexSansSC-Regular.ttf
           weight: 400
         - asset: assets/fonts/IBMPlexSansSC-Bold.ttf
+          weight: 700
+    - family: KeyCasePlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/IBMPlexMono-Bold.ttf
           weight: 700
