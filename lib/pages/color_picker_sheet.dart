@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_theme.dart';
+import '../app/app_typography.dart';
 import '../l10n/app_localizations.dart';
 import 'sheets.dart';
 
@@ -67,17 +68,23 @@ class _ThemeColorPickerSheetState extends State<_ThemeColorPickerSheet> {
                 children: <Widget>[
                   Text(
                     l10n.themeColorPreview,
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: onColor,
-                      fontWeight: FontWeight.w700,
+                    style: kcFontWeightStyle(
+                      context,
+                      FontWeight.w700,
+                      base: theme.textTheme.labelMedium?.copyWith(
+                        color: onColor,
+                      ),
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     _hex(_color),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      color: onColor,
-                      fontWeight: FontWeight.w800,
+                    style: kcFontWeightStyle(
+                      context,
+                      FontWeight.w800,
+                      base: theme.textTheme.titleMedium?.copyWith(
+                        color: onColor,
+                      ),
                     ),
                   ),
                 ],

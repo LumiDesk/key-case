@@ -764,6 +764,24 @@ abstract class AppLocalizations {
   /// **'显示模式'**
   String get settingsTheme;
 
+  /// No description provided for @settingsAppFont.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用字体'**
+  String get settingsAppFont;
+
+  /// No description provided for @fontBundled.
+  ///
+  /// In zh, this message translates to:
+  /// **'内置字体'**
+  String get fontBundled;
+
+  /// No description provided for @fontSystem.
+  ///
+  /// In zh, this message translates to:
+  /// **'系统字体'**
+  String get fontSystem;
+
   /// No description provided for @settingsLanguage.
   ///
   /// In zh, this message translates to:

@@ -55,14 +55,14 @@ from **Settings → About**.
 | **Imports** | Aegis JSON exports (plain or password-encrypted), Google Authenticator migration links, KeyCase backups |
 | **Backups** | Encrypted `.kcbak` export/import; up to 10 automatic snapshots in a SAF folder you choose |
 | **Cleanup** | Trash with restore and purge, security center for weak/reused/stale passwords |
-| **Appearance** | System/light/dark, five accent presets, custom HSV color, Chinese/English |
+| **Appearance** | System/light/dark, five accent presets, custom HSV color, bundled Noto Sans SC or system font, Chinese/English |
 | **Updates** | Manual "check for updates" against GitHub Releases; no background polling |
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| UI | Flutter 3.47.2, Material 3, project design tokens (`kc*` colors, radii, `KcPage` / `KcCard` / `KcHeader`) |
+| UI | Flutter 3.47.2, Material 3, bundled Noto Sans SC, project design tokens (`kc*` colors, radii, `KcPage` / `KcCard` / `KcHeader`) |
 | State | `ChangeNotifier` + `InheritedNotifier`; no Provider/Riverpod/Bloc |
 | Vault format | Single `KCV1` file; payload `schemaVersion 2`: gzip JSON with mutually exclusive `login` / `totp` objects, `AES-256-GCM`, 16-byte tag |
 | Key derivation | `Argon2id` (64 MiB, 3 iterations, p=2) via `cryptography`; parameters stored in the container header |
@@ -101,6 +101,7 @@ lib/
 └── l10n/                         Chinese/English ARB files and generated code
 android/                          Flutter host and the single native bridge
 assets/iconpacks/                 three bundled icon packs (SVG + pack.json + LICENSE)
+assets/fonts/                     bundled Noto Sans SC variable font and its license
 docs/                             design system, components, architecture, decisions
 ```
 

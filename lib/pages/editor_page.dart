@@ -3,6 +3,7 @@ import '../app/keycase_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../app/crypto/base32.dart';
+import '../app/app_typography.dart';
 import '../app/keycase_scope.dart';
 import '../app/models/models.dart';
 import '../app/util/password_generator.dart';
@@ -265,9 +266,12 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                         onPressed: _save,
                         child: Text(
                           l10n.actionSave,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
+                          style: kcFontWeightStyle(
+                            context,
+                            FontWeight.w700,
+                            base: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                         ),
                       ),
@@ -524,8 +528,11 @@ class _EditorIconRow extends StatelessWidget {
           Expanded(
             child: Text(
               AppLocalizations.of(context).editorIcon,
-              style: Theme.of(context).textTheme.bodyLarge
-                  ?.copyWith(fontWeight: FontWeight.w500),
+              style: kcFontWeightStyle(
+                context,
+                FontWeight.w500,
+                base: Theme.of(context).textTheme.bodyLarge,
+              ),
             ),
           ),
           Icon(

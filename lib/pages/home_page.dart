@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app/app_theme.dart';
+import '../app/app_typography.dart';
 import '../app/keycase_scope.dart';
 import '../app/models/models.dart';
 import '../app/otp/otp_clock.dart';
@@ -177,8 +178,10 @@ class _OverviewCard extends StatelessWidget {
         children: <Widget>[
           Text(
             l10n.homeOverview,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w700,
+            style: kcFontWeightStyle(
+              context,
+              FontWeight.w700,
+              base: theme.textTheme.titleSmall,
             ),
           ),
           const SizedBox(height: 12),
@@ -280,10 +283,13 @@ class _StatCell extends StatelessWidget {
         children: <Widget>[
           Text(
             value,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w800,
-              fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+            style: kcFontWeightStyle(
+              context,
+              FontWeight.w800,
+              base: theme.textTheme.headlineSmall?.copyWith(
+                color: color,
+                fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+              ),
             ),
           ),
           const SizedBox(height: 2),

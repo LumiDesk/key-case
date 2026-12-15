@@ -349,6 +349,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTheme => 'Display mode';
 
   @override
+  String get settingsAppFont => 'App font';
+
+  @override
+  String get fontBundled => 'Built-in font';
+
+  @override
+  String get fontSystem => 'System font';
+
+  @override
   String get settingsLanguage => 'Language';
 
   @override

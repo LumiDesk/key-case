@@ -345,6 +345,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTheme => '显示模式';
 
   @override
+  String get settingsAppFont => '应用字体';
+
+  @override
+  String get fontBundled => '内置字体';
+
+  @override
+  String get fontSystem => '系统字体';
+
+  @override
   String get settingsLanguage => '语言';
 
   @override

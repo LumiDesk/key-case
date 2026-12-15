@@ -160,8 +160,11 @@ class KcSubHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+                style: kcFontWeightStyle(
+                  context,
+                  FontWeight.w700,
+                  base: Theme.of(context).textTheme.titleLarge,
+                ),
               ),
             ),
             ...actions,
@@ -189,10 +192,13 @@ class KcSectionLabel extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.2,
+              style: kcFontWeightStyle(
+                context,
+                FontWeight.w700,
+                base: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                  letterSpacing: 0.2,
+                ),
               ),
             ),
           ),

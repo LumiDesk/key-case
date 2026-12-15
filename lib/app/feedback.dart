@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
+import 'app_typography.dart';
 
 /// 轻反馈：复制成功、已保存这类一闪而过的提示。
 ///
@@ -131,9 +132,12 @@ class _FeedbackPill extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: theme.textTheme.bodyMedium?.copyWith(
-          color: theme.colorScheme.onSurface,
-          fontWeight: FontWeight.w500,
+        style: kcFontWeightStyle(
+          context,
+          FontWeight.w500,
+          base: theme.textTheme.bodyMedium?.copyWith(
+            color: theme.colorScheme.onSurface,
+          ),
         ),
       ),
     );
