@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-15
+
 ### Added
 
 - KeyCase now ships with Noto Sans SC for consistent Chinese and Latin typography across
