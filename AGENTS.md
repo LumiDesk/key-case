@@ -113,7 +113,8 @@ tool/                          # 本地基准等非产品入口
 - 2–8 项静态受控单选（设置、排序、令牌参数等）统一使用 `KcMenuRow<T>` / `AnchoredMenuChoice<T>`；禁止引入分段控件、底部单选列表等第二套单选组件。
 - 页面骨架固定 `Scaffold > SafeArea > KcPage`，头部用 `KcHeader` / `KcSubHeader`。
 - 颜色只用 `kc*` 令牌与 `Theme.of(context).colorScheme`；语义色经 `kcSemantic(context, kcDanger)` 取用。
-- 字体家族由主题按设备偏好选择；内置字体显式指定字重时经 `kcFontWeightStyle`，不直接指定字体家族。
+- 界面字体家族由主题按设备偏好选择，代码里不写家族名；验证码固定使用 `kcCodeFontFamily`
+  （IBM Plex Mono），不跟随“内置字体 / 系统字体”切换。显式字重统一经 `kcFontWeightStyle`。
 - 表面一律不透明实色：禁止背景模糊、渐变、片元滤镜。
 
 ### 弹窗与输入

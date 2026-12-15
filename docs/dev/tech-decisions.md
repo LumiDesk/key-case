@@ -50,6 +50,11 @@
   vault key 与保险库数据仍立即清空，页面里未保存的编辑草稿作为界面状态留在锁屏下方。
 - **锚点菜单用外部库 `anchored_menu`**，应用只把设计令牌桥接到 `AnchoredMenuThemeData`；
   不维护本地菜单实现。
+- **界面字体与验证码字体分开。** 界面默认使用 IBM Plex Sans SC，设置可切换为系统字体；
+  验证码固定使用同属 IBM Plex、采用 SIL OFL 1.1 的 IBM Plex Mono，确保数字与 Steam
+  大写字母都占相同的 0.600em 字符步进。`FontFeature.tabularFigures` 不能约束比例字体里的
+  字母，因此不能替代等宽字体。隐藏态不渲染字体圆点字符，而是按同一验证码样式的字符中心
+  绘制几何圆；这样圆的大小、位置和胶囊宽度不依赖具体字体字形。
 - **图标包随 APK 打包，三套共 6800 个 SVG（约 16 MB）。** 目录声明不递归，因此
   `pubspec.yaml` 要分别列出每套包的目录、`SVG/` 子目录与许可证文件。
   - `simple`：KornaVue/aegis-simple-icons v269（Simple Icons，CC0），圆形品牌色徽章，
