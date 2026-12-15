@@ -243,7 +243,6 @@ class _ItemRow extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: kcFontWeightStyle(
-                      context,
                       FontWeight.w600,
                       base: theme.textTheme.bodyLarge,
                     ),
@@ -292,7 +291,6 @@ class KcLetterHeader extends StatelessWidget {
           Text(
             letter,
             style: kcFontWeightStyle(
-              context,
               FontWeight.w800,
               base: theme.textTheme.labelMedium?.copyWith(
                 color: theme.colorScheme.primary,

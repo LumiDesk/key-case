@@ -24,7 +24,7 @@ KeyCase 只交付 Android，权威数据是应用私有目录里的单个加密�
 | 图标 | `lib/app/icons/`（`icon_packs.dart` 多包注册表、SVG 文本缓存、品牌匹配、许可证登记） |
 | 更新检查 | `lib/app/update/update_checker.dart` |
 | 页面 | `lib/pages/`；共用弹层入口在 `pages/sheets.dart` |
-| 设计令牌与字体 | `lib/app/app_theme.dart`、`lib/app/app_typography.dart`（字体家族、可变字重轴与许可证登记） |
+| 设计令牌与字体 | `lib/app/app_theme.dart`、`lib/app/app_typography.dart`（字体家族、字重与许可证登记） |
 | 轻反馈 | `lib/app/feedback.dart` |
 | 日志 | `lib/app/logging/app_logger.dart` |
 | 工具函数 | `lib/app/util/`（日期、网址、密码生成） |

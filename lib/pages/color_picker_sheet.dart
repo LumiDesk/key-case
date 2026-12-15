@@ -69,7 +69,6 @@ class _ThemeColorPickerSheetState extends State<_ThemeColorPickerSheet> {
                   Text(
                     l10n.themeColorPreview,
                     style: kcFontWeightStyle(
-                      context,
                       FontWeight.w700,
                       base: theme.textTheme.labelMedium?.copyWith(
                         color: onColor,
@@ -80,7 +79,6 @@ class _ThemeColorPickerSheetState extends State<_ThemeColorPickerSheet> {
                   Text(
                     _hex(_color),
                     style: kcFontWeightStyle(
-                      context,
                       FontWeight.w800,
                       base: theme.textTheme.titleMedium?.copyWith(
                         color: onColor,

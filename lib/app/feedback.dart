@@ -133,7 +133,6 @@ class _FeedbackPill extends StatelessWidget {
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
         style: kcFontWeightStyle(
-          context,
           FontWeight.w500,
           base: theme.textTheme.bodyMedium?.copyWith(
             color: theme.colorScheme.onSurface,

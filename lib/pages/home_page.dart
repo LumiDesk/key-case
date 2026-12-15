@@ -179,7 +179,6 @@ class _OverviewCard extends StatelessWidget {
           Text(
             l10n.homeOverview,
             style: kcFontWeightStyle(
-              context,
               FontWeight.w700,
               base: theme.textTheme.titleSmall,
             ),
@@ -284,7 +283,6 @@ class _StatCell extends StatelessWidget {
           Text(
             value,
             style: kcFontWeightStyle(
-              context,
               FontWeight.w800,
               base: theme.textTheme.headlineSmall?.copyWith(
                 color: color,

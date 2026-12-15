@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keycase/app/models/models.dart';
 import 'package:keycase/app/otp/otp.dart';
+import 'package:keycase/common_widgets.dart';
 import 'package:keycase/pages/detail_page.dart';
 import 'package:keycase/pages/item_tiles.dart';
 
@@ -104,12 +105,14 @@ void main() {
     final formatted = formattedAt(secret);
     final nextFormatted = formattedAt(secret, offset: 1);
     final hidden = hiddenOtpCode(formatted);
+    final hiddenWidth = tester.getSize(find.byType(KcCodeCapsule).first).width;
 
     await tester.tap(find.text(hidden).first);
     await tester.pump();
 
     expect(find.text(formatted), findsOneWidget);
     expect(find.text(nextFormatted), findsOneWidget);
+    expect(tester.getSize(find.byType(KcCodeCapsule).first).width, hiddenWidth);
 
     await tester.tap(find.text('outside'));
     await tester.pump();
