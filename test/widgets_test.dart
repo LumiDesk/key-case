@@ -54,6 +54,6 @@ void main() {
       host(KcCodeCapsule(code: '123 456', hidden: true, onTap: () {})),
     );
     expect(find.text('123 456'), findsNothing);
-    expect(find.textContaining('•'), findsOneWidget);
+    expect(find.byType(KcHiddenOtpCode), findsOneWidget);
   });
 }

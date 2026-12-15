@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:keycase/app/app_typography.dart';
 import 'package:keycase/app/models/models.dart';
 import 'package:keycase/app/otp/otp.dart';
 import 'package:keycase/common_widgets.dart';
@@ -65,7 +66,7 @@ void main() {
 
     expect(hidden.replaceAll(' ', '').length, 6);
     // 主验证码与「下一组」都隐藏，两行都是同样位数的圆点。
-    expect(find.text(hidden), findsNWidgets(2));
+    expect(find.byType(KcHiddenOtpCode), findsNWidgets(2));
     expect(find.text(formatted), findsNothing);
     expect(find.text(nextFormatted), findsNothing);
     await disposeTestController(tester, test.controller);
@@ -104,20 +105,31 @@ void main() {
     final secret = token.totp!;
     final formatted = formattedAt(secret);
     final nextFormatted = formattedAt(secret, offset: 1);
-    final hidden = hiddenOtpCode(formatted);
     final hiddenWidth = tester.getSize(find.byType(KcCodeCapsule).first).width;
+    final hiddenCode = tester.widget<KcHiddenOtpCode>(
+      find.byType(KcHiddenOtpCode).first,
+    );
+    final hiddenCodeWidth = tester
+        .getSize(find.byType(KcHiddenOtpCode).first)
+        .width;
+    expect(hiddenCode.style?.fontFamily, kcCodeFontFamily);
 
-    await tester.tap(find.text(hidden).first);
+    await tester.tap(find.byType(KcHiddenOtpCode).first);
     await tester.pump();
 
     expect(find.text(formatted), findsOneWidget);
     expect(find.text(nextFormatted), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.text(formatted)).style?.fontFamily,
+      kcCodeFontFamily,
+    );
     expect(tester.getSize(find.byType(KcCodeCapsule).first).width, hiddenWidth);
+    expect(tester.getSize(find.text(formatted)).width, hiddenCodeWidth);
 
     await tester.tap(find.text('outside'));
     await tester.pump();
 
-    expect(find.text(hidden), findsNWidgets(2));
+    expect(find.byType(KcHiddenOtpCode), findsNWidgets(2));
     expect(find.text(formatted), findsNothing);
     expect(find.text(nextFormatted), findsNothing);
     await disposeTestController(tester, test.controller);
@@ -148,13 +160,12 @@ void main() {
       ),
     );
 
-    final hidden = hiddenOtpCode(formattedAt(token.totp!));
-    await tester.tap(find.text(hidden));
+    await tester.tap(find.byType(KcHiddenOtpCode));
     await tester.pump();
-    expect(find.text(hidden), findsNothing);
+    expect(find.byType(KcHiddenOtpCode), findsNothing);
 
     await tester.pump(const Duration(seconds: 11));
-    expect(find.text(hidden), findsOneWidget);
+    expect(find.byType(KcHiddenOtpCode), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 
@@ -186,7 +197,7 @@ void main() {
     final formatted = formattedAt(token.totp!);
     expect(formatted.length, 9);
     expect(hiddenOtpCode(formatted), '•••• ••••');
-    expect(find.text(hiddenOtpCode(formatted)), findsOneWidget);
+    expect(find.byType(KcHiddenOtpCode), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 
@@ -211,17 +222,16 @@ void main() {
     );
 
     final formatted = formattedAt(token.totp!);
-    final hidden = hiddenOtpCode(formatted);
     // 主验证码与下一组各一行圆点。
-    expect(find.text(hidden), findsNWidgets(2));
+    expect(find.byType(KcHiddenOtpCode), findsNWidgets(2));
 
-    await tester.tap(find.text(hidden).first);
+    await tester.tap(find.byType(KcHiddenOtpCode).first);
     await tester.pump();
     expect(find.text(formatted), findsOneWidget);
 
     await tester.tap(find.text('GitHub').first);
     await tester.pump();
-    expect(find.text(hidden), findsNWidgets(2));
+    expect(find.byType(KcHiddenOtpCode), findsNWidgets(2));
     await disposeTestController(tester, test.controller);
   });
 }
