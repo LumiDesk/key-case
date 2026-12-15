@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+## [1.2.3] - 2026-12-15
+
 ### Changed
 
 - Verification codes now use IBM Plex Mono, giving digits and Steam letters
