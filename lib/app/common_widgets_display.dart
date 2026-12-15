@@ -130,8 +130,8 @@ class KcHiddenOtpCode extends StatelessWidget {
     final size = painter.size;
     painter.dispose();
 
-    // IBM Plex Mono 的数字字高约为 0.72em，同一字重下所有数字与字母等宽。
-    final diameter = (resolvedStyle.fontSize ?? 14) * 0.72;
+    // 圆保持在数字中心，直径略小于 IBM Plex Mono 的字高，避免视觉上连成一片。
+    final diameter = (resolvedStyle.fontSize ?? 14) * 0.64;
     final centerY = boxes.isEmpty
         ? 0.0
         : boxes.map((box) => box.center.dy).reduce((a, b) => a + b) /
