@@ -4,6 +4,8 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-15
+
 ### Changed
 
 - The bundled app font is now IBM Plex Sans SC, with Regular and Bold styles for

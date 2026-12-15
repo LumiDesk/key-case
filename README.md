@@ -184,7 +184,7 @@ a device. The full process is in
 
 ## Project status
 
-Current release: **1.2.1**.
+Current release: **1.2.2**.
 
 Only Android is supported. The vault payload is `schemaVersion 2`. The
 `android/` directory is the sole delivery target;
