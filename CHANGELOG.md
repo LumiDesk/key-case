@@ -4,6 +4,11 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+### Fixed
+
+- Hidden verification codes now use full-size circles aligned with the digit
+  positions instead of the much smaller bullet glyph.
+
 ## [1.2.2] - 2026-12-15
 
 ### Changed

@@ -173,13 +173,15 @@ class _KcTokenTileState extends State<KcTokenTile> {
                         padding: const EdgeInsets.only(top: 3),
                         // 隐藏验证码时下一组同样只留圆点占位，不暴露位数以外的信息。
                         child: KcAnimatedCode(
-                          text: visible ? nextText : hiddenOtpCode(nextText),
+                          text: nextText,
                           effect: widget.codeEffect,
                           fadeOnly: true,
+                          obscured: !visible,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
                                 color: Theme.of(context).colorScheme.onSurface
                                     .withValues(alpha: 0.45),
+                                letterSpacing: 2,
                                 fontFeatures: const <FontFeature>[
                                   FontFeature.tabularFigures(),
                                 ],

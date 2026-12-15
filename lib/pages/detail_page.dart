@@ -446,15 +446,14 @@ class _TokenPanel extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: <Widget>[
                             KcAnimatedCode(
-                              text: visible
-                                  ? formatted
-                                  : hiddenOtpCode(formatted),
+                              text: formatted,
                               effect: codeEffect,
+                              obscured: !visible,
                               style: kcFontWeightStyle(
                                 FontWeight.w700,
                                 base: theme.textTheme.headlineMedium?.copyWith(
                                   fontSize: 30,
-                                  letterSpacing: 2,
+                                  letterSpacing: 6,
                                   color: visible
                                       ? theme.colorScheme.onSurface
                                       : theme.colorScheme.onSurface.withValues(
@@ -471,15 +470,14 @@ class _TokenPanel extends StatelessWidget {
                                 padding: const EdgeInsets.only(top: 4),
                                 // 隐藏态保留圆点占位，和主验证码一致。
                                 child: KcAnimatedCode(
-                                  text: visible
-                                      ? nextFormatted
-                                      : hiddenOtpCode(nextFormatted),
+                                  text: nextFormatted,
                                   effect: codeEffect,
                                   fadeOnly: true,
+                                  obscured: !visible,
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurface
                                         .withValues(alpha: 0.45),
-                                    letterSpacing: 1.4,
+                                    letterSpacing: 2.4,
                                   ),
                                 ),
                               ),

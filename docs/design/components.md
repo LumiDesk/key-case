@@ -45,6 +45,7 @@
 | `KcItemIcon` | 条目图标：品牌图标优先，回落到头像 |
 | `KcCodeCapsule` | 验证码胶囊（可隐藏；点击由令牌行决定揭开/复制） |
 | `KcAnimatedCode` | 会做换码过渡的验证码文本；`KcCodeEffect` 决定飘散/滚动/淡入/直替 |
+| `KcHiddenOtpCode` | 按数字排版生成等大的圆形占位，只绘制几何图形，不渲染数字文本 |
 | `KcCountdownRing` | 倒计时环，最后 5 秒转警示色 |
 | `KcDetailRow` | 详情行：标签 + 值 + 复制/尾随操作（值最多两行，长文本改用 `KcTextSection`） |
 | `KcTextSection` | 分组标题 + 卡片内长文本（备注）：高度自适应、可长按选择、无复制按钮 |

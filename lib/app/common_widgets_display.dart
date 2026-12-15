@@ -100,6 +100,89 @@ KcCodeEffect kcCodeEffectOf(CodeAnimation animation) => switch (animation) {
   CodeAnimation.roll => KcCodeEffect.roll,
 };
 
+/// 隐藏验证码：沿用可见数字的排版位置，用与数字等高的实心圆覆盖每个槽位。
+class KcHiddenOtpCode extends StatelessWidget {
+  const KcHiddenOtpCode({super.key, required this.text, this.style});
+
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedStyle = style ?? DefaultTextStyle.of(context).style;
+    final painter = TextPainter(
+      text: TextSpan(text: text, style: resolvedStyle),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final boxes = <Rect>[];
+    for (var i = 0; i < text.length; i++) {
+      if (text[i].trim().isEmpty) continue;
+      final glyph = painter.getBoxesForSelection(
+        TextSelection(baseOffset: i, extentOffset: i + 1),
+        boxHeightStyle: ui.BoxHeightStyle.tight,
+        boxWidthStyle: ui.BoxWidthStyle.tight,
+      );
+      if (glyph.isEmpty) continue;
+      boxes.add(glyph.first.toRect());
+    }
+    final size = painter.size;
+    painter.dispose();
+
+    // IBM Plex Sans SC 的数字字高约为 0.75em；系统字体也在这一视觉范围内。
+    final diameter = (resolvedStyle.fontSize ?? 14) * 0.75;
+    final centerY = boxes.isEmpty
+        ? 0.0
+        : boxes.map((box) => box.center.dy).reduce((a, b) => a + b) /
+              boxes.length;
+    final circles = boxes
+        .map(
+          (box) => Rect.fromCircle(
+            center: Offset(box.center.dx, centerY),
+            radius: diameter / 2,
+          ),
+        )
+        .toList(growable: false);
+
+    return Semantics(
+      label: hiddenOtpCode(text),
+      excludeSemantics: true,
+      child: CustomPaint(
+        size: size,
+        painter: _KcHiddenOtpPainter(
+          circles: circles,
+          color: resolvedStyle.color ?? Colors.black,
+        ),
+      ),
+    );
+  }
+}
+
+class _KcHiddenOtpPainter extends CustomPainter {
+  const _KcHiddenOtpPainter({required this.circles, required this.color});
+
+  final List<Rect> circles;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill
+      ..isAntiAlias = true;
+    for (final circle in circles) {
+      canvas.drawOval(circle, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _KcHiddenOtpPainter oldDelegate) {
+    return oldDelegate.color != color ||
+        !listEquals(oldDelegate.circles, circles);
+  }
+}
+
 /// 会随内容切换做过渡的验证码文本。
 ///
 /// - [KcCodeEffect.roll]：旧码上移淡出、新码从下方推入（记分牌）。
@@ -114,6 +197,7 @@ class KcAnimatedCode extends StatefulWidget {
     required this.style,
     this.effect = KcCodeEffect.none,
     this.fadeOnly = false,
+    this.obscured = false,
   });
 
   final String text;
@@ -122,6 +206,9 @@ class KcAnimatedCode extends StatefulWidget {
 
   /// 辅助行（下一组）只淡入，不参与飘散/滚动。
   final bool fadeOnly;
+
+  /// 隐藏态使用几何圆形，不暴露数字字形。
+  final bool obscured;
 
   @override
   State<KcAnimatedCode> createState() => _KcAnimatedCodeState();
@@ -147,7 +234,16 @@ class _KcAnimatedCodeState extends State<KcAnimatedCode>
   @override
   void didUpdateWidget(covariant KcAnimatedCode oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.obscured != widget.obscured) {
+      _previous = null;
+      _controller.reset();
+    }
     if (oldWidget.text == widget.text) return;
+    if (widget.obscured) {
+      _previous = null;
+      _controller.reset();
+      return;
+    }
     final effect = _resolveEffect();
     if (effect == KcCodeEffect.none) {
       _previous = null;
@@ -188,6 +284,9 @@ class _KcAnimatedCodeState extends State<KcAnimatedCode>
 
   @override
   Widget build(BuildContext context) {
+    if (widget.obscured) {
+      return KcHiddenOtpCode(text: widget.text, style: widget.style);
+    }
     final previous = _previous;
     if (previous == null) {
       return Text(widget.text, style: widget.style);
@@ -344,19 +443,15 @@ class KcCodeCapsule extends StatelessWidget {
     final theme = Theme.of(context);
     final l10n = AppLocalizations.of(context);
     final color = theme.colorScheme.onSurface;
-    final hiddenText = hiddenOtpCode(code);
     final style = kcFontWeightStyle(
       FontWeight.w700,
       base: theme.textTheme.titleMedium?.copyWith(
         color: color,
-        letterSpacing: 0.6,
+        letterSpacing: 3,
         fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
       ),
     );
-    final slotWidth = math.max(
-      _measureWidth(context, code, style),
-      _measureWidth(context, hiddenText, style),
-    );
+    final slotWidth = _measureWidth(context, code, style);
     return Semantics(
       button: true,
       label: hidden ? l10n.detailShowCode : l10n.actionCopy,
@@ -373,9 +468,10 @@ class KcCodeCapsule extends StatelessWidget {
                 width: slotWidth,
                 child: Center(
                   child: KcAnimatedCode(
-                    text: hidden ? hiddenText : code,
+                    text: code,
                     effect: effect,
                     style: style,
+                    obscured: hidden,
                   ),
                 ),
               ),
