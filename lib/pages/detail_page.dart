@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_theme.dart';
+import '../app/app_typography.dart';
 import '../app/feedback.dart';
 import '../app/keycase_scope.dart';
 import '../app/logging/app_logger.dart';
@@ -449,18 +450,21 @@ class _TokenPanel extends StatelessWidget {
                                   ? formatted
                                   : hiddenOtpCode(formatted),
                               effect: codeEffect,
-                              style: theme.textTheme.headlineMedium?.copyWith(
-                                fontSize: 30,
-                                letterSpacing: 2,
-                                fontWeight: FontWeight.w700,
-                                color: visible
-                                    ? theme.colorScheme.onSurface
-                                    : theme.colorScheme.onSurface.withValues(
-                                        alpha: 0.45,
-                                      ),
-                                fontFeatures: const <FontFeature>[
-                                  FontFeature.tabularFigures(),
-                                ],
+                              style: kcFontWeightStyle(
+                                context,
+                                FontWeight.w700,
+                                base: theme.textTheme.headlineMedium?.copyWith(
+                                  fontSize: 30,
+                                  letterSpacing: 2,
+                                  color: visible
+                                      ? theme.colorScheme.onSurface
+                                      : theme.colorScheme.onSurface.withValues(
+                                          alpha: 0.45,
+                                        ),
+                                  fontFeatures: const <FontFeature>[
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
                               ),
                             ),
                             if (showNext && nextFormatted != null)

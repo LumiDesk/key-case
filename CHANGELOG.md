@@ -4,6 +4,12 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+### Added
+
+- KeyCase now ships with Noto Sans SC for consistent Chinese and Latin typography across
+  devices. **Settings → Appearance → App font** can switch back to the Android system font
+  at any time.
+
 ## [1.2.0] - 2026-11-24
 
 ### Added

@@ -55,6 +55,7 @@ flutter:
   generate: true
 
   assets:
+    - assets/fonts/LICENSE-NotoSansSC.txt
     # 内置图标包：目录声明不递归，必须把每套包的 SVG 子目录单独列出。
     - assets/iconpacks/aegis-simple-icons-v269/
     - assets/iconpacks/aegis-simple-icons-v269/SVG/
@@ -62,3 +63,8 @@ flutter:
     - assets/iconpacks/dashboard-icons/SVG/
     - assets/iconpacks/aegis-icons/
     - assets/iconpacks/aegis-icons/SVG/
+
+  fonts:
+    - family: KeyCaseSans
+      fonts:
+        - asset: assets/fonts/NotoSansSC-VF.ttf

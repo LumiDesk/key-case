@@ -41,6 +41,7 @@ lib/
 
 android/                       # 原生桥、Manifest、签名配置
 assets/iconpacks/              # 三套内置图标包（SVG + pack.json + LICENSE）
+assets/fonts/                  # 内置 Noto Sans SC 可变字体与许可证
 test/                          # 单元与 widget 测试
 docs/                          # 当前事实：设计、架构、测试、发版
 .agents/notes/                 # 设计与决策记录（为什么这么定、否掉了什么）
@@ -112,6 +113,7 @@ tool/                          # 本地基准等非产品入口
 - 2–8 项静态受控单选（设置、排序、令牌参数等）统一使用 `KcMenuRow<T>` / `AnchoredMenuChoice<T>`；禁止引入分段控件、底部单选列表等第二套单选组件。
 - 页面骨架固定 `Scaffold > SafeArea > KcPage`，头部用 `KcHeader` / `KcSubHeader`。
 - 颜色只用 `kc*` 令牌与 `Theme.of(context).colorScheme`；语义色经 `kcSemantic(context, kcDanger)` 取用。
+- 字体家族由主题按设备偏好选择；内置字体带显式字重时经 `kcFontWeightStyle` 同步可变字体轴，不直接指定家族或轴。
 - 表面一律不透明实色：禁止背景模糊、渐变、片元滤镜。
 
 ### 弹窗与输入

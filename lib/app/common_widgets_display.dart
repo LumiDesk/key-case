@@ -41,10 +41,10 @@ class LetterAvatar extends StatelessWidget {
       ),
       child: Text(
         letter,
-        style: TextStyle(
-          color: color,
-          fontSize: size * 0.42,
-          fontWeight: FontWeight.w800,
+        style: kcFontWeightStyle(
+          context,
+          FontWeight.w800,
+          base: TextStyle(color: color, fontSize: size * 0.42),
         ),
       ),
     );
@@ -360,13 +360,16 @@ class KcCodeCapsule extends StatelessWidget {
               child: KcAnimatedCode(
                 text: hidden ? hiddenOtpCode(code) : code,
                 effect: effect,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.6,
-                  fontFeatures: const <FontFeature>[
-                    FontFeature.tabularFigures(),
-                  ],
+                style: kcFontWeightStyle(
+                  context,
+                  FontWeight.w700,
+                  base: theme.textTheme.titleMedium?.copyWith(
+                    color: color,
+                    letterSpacing: 0.6,
+                    fontFeatures: const <FontFeature>[
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -416,10 +419,13 @@ class KcCountdownRing extends StatelessWidget {
             child: Center(
               child: Text(
                 '$remaining',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: color,
-                  fontWeight: FontWeight.w700,
-                  fontSize: size * 0.34,
+                style: kcFontWeightStyle(
+                  context,
+                  FontWeight.w700,
+                  base: theme.textTheme.labelSmall?.copyWith(
+                    color: color,
+                    fontSize: size * 0.34,
+                  ),
                 ),
               ),
             ),
@@ -639,8 +645,10 @@ class KcDetailRow extends StatelessWidget {
                 obscure ? '••••••••' : value,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontWeight: FontWeight.w500,
+                style: kcFontWeightStyle(
+                  context,
+                  FontWeight.w500,
+                  base: theme.textTheme.bodyLarge,
                 ),
               ),
             ),

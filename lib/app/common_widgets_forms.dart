@@ -55,9 +55,12 @@ class KcSettingsRow extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     title,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      color: destructive ? dangerColor : null,
-                      fontWeight: FontWeight.w500,
+                    style: kcFontWeightStyle(
+                      context,
+                      FontWeight.w500,
+                      base: theme.textTheme.bodyLarge?.copyWith(
+                        color: destructive ? dangerColor : null,
+                      ),
                     ),
                   ),
                   if (subtitle != null && subtitle!.isNotEmpty)
@@ -239,8 +242,10 @@ class KcMenuRow<T> extends StatelessWidget {
           children: <Widget>[
             Text(
               title,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
+              style: kcFontWeightStyle(
+                context,
+                FontWeight.w500,
+                base: theme.textTheme.bodyLarge,
               ),
             ),
             const Spacer(),
@@ -287,8 +292,10 @@ class KcValueRow extends StatelessWidget {
           children: <Widget>[
             Text(
               label,
-              style: theme.textTheme.bodyLarge?.copyWith(
-                fontWeight: FontWeight.w500,
+              style: kcFontWeightStyle(
+                context,
+                FontWeight.w500,
+                base: theme.textTheme.bodyLarge,
               ),
             ),
             const Spacer(),
@@ -359,9 +366,12 @@ class KcLabeledField extends StatelessWidget {
           padding: const EdgeInsets.only(left: 2, bottom: 6),
           child: Text(
             label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
-              fontWeight: FontWeight.w600,
+            style: kcFontWeightStyle(
+              context,
+              FontWeight.w600,
+              base: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+              ),
             ),
           ),
         ),

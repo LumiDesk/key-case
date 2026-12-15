@@ -18,7 +18,7 @@ import 'sheets.dart';
 
 /// 设置页：外观 / 安全 / 令牌 / 数据 / 备份 / 关于 / 危险操作。
 ///
-/// 短单选（显示模式、主题色、语言、自动锁定、验证码分组）一律用
+/// 短单选（显示模式、字体、主题色、语言、自动锁定、验证码分组）一律用
 /// `anchored_menu` 的锚点菜单；只有需要输入的对话框与取色器使用弹层。
 class SettingsPage extends StatelessWidget {
   const SettingsPage({
@@ -64,6 +64,20 @@ class SettingsPage extends StatelessWidget {
                       keyPrefix: 'settings_theme',
                       onSelected: (value) => controller.updatePreferences(
                         preferences.copyWith(themeMode: value),
+                      ),
+                    ),
+                    const KcRowDivider(),
+                    KcMenuRow<AppFontPreference>(
+                      icon: Icons.text_fields_rounded,
+                      title: l10n.settingsAppFont,
+                      value: _fontLabel(preferences.fontPreference, l10n),
+                      values: AppFontPreference.values,
+                      selected: preferences.fontPreference,
+                      idOf: (value) => value.name,
+                      labelOf: (value) => _fontLabel(value, l10n),
+                      keyPrefix: 'settings_font',
+                      onSelected: (value) => controller.updatePreferences(
+                        preferences.copyWith(fontPreference: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -401,6 +415,12 @@ class SettingsPage extends StatelessWidget {
         ThemeModePreference.system => l10n.themeSystem,
         ThemeModePreference.light => l10n.themeLight,
         ThemeModePreference.dark => l10n.themeDark,
+      };
+
+  String _fontLabel(AppFontPreference font, AppLocalizations l10n) =>
+      switch (font) {
+        AppFontPreference.bundled => l10n.fontBundled,
+        AppFontPreference.system => l10n.fontSystem,
       };
 
   String _accentValue(AppPreferences preferences) {

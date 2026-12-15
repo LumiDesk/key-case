@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app/app_theme.dart';
+import '../app/app_typography.dart';
 import '../app/models/models.dart';
 import '../app/otp/otp.dart';
 import '../app/otp/otp_clock.dart';
@@ -241,8 +242,10 @@ class _ItemRow extends StatelessWidget {
                     item.displayTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodyLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
+                    style: kcFontWeightStyle(
+                      context,
+                      FontWeight.w600,
+                      base: theme.textTheme.bodyLarge,
                     ),
                   ),
                   if (subtitle.isNotEmpty)
@@ -288,9 +291,12 @@ class KcLetterHeader extends StatelessWidget {
         children: <Widget>[
           Text(
             letter,
-            style: theme.textTheme.labelMedium?.copyWith(
-              color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w800,
+            style: kcFontWeightStyle(
+              context,
+              FontWeight.w800,
+              base: theme.textTheme.labelMedium?.copyWith(
+                color: theme.colorScheme.primary,
+              ),
             ),
           ),
           const SizedBox(width: 10),

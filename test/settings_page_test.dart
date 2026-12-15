@@ -52,7 +52,11 @@ void main() {
     await test.controller.unlock('pw');
 
     await pumpKcPage(tester, controller: test.controller, page: settingsPage());
-    await tester.ensureVisible(find.text('换码动画'));
+    await tester.scrollUntilVisible(
+      find.text('换码动画'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('飘散'), findsOneWidget);
 
@@ -63,6 +67,27 @@ void main() {
 
     expect(test.controller.preferences.codeAnimation, CodeAnimation.roll);
     expect(find.text('滚动'), findsOneWidget);
+    await disposeTestController(tester, test.controller);
+  });
+
+  testWidgets('应用字体可切换并写进偏好', (tester) async {
+    final test = makeController();
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+
+    await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+    expect(find.text('内置字体'), findsOneWidget);
+
+    await tester.tap(find.text('应用字体'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('系统字体').last);
+    await tester.pumpAndSettle();
+
+    expect(
+      test.controller.preferences.fontPreference,
+      AppFontPreference.system,
+    );
+    expect(find.text('系统字体'), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 }
