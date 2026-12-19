@@ -2,7 +2,7 @@
 
 All notable user-visible changes are recorded here. Internal refactors, tests and docs are not.
 
-## [Unreleased]
+## [1.2.4] - 2026-12-19
 
 ### Added
 
