@@ -21,7 +21,7 @@ Release 标题与提升流程；唯一命令入口是 `dart run scripts/publish.
   `dart format` → `flutter analyze` → `flutter test` → 提交 `chore: release vX.Y.Z` →
   推送分支 → 开 PR → 等 PR 检查且 `mergeStateStatus=CLEAN`、`mergeable` → 合并（merge commit）→
   回到 `main` → 打 tag → 推送 tag。本地检查失败会恢复工作区并删除未提交的发版分支。
-  `--dry-run` 只打印版本并做必填项检查。
+  `--dry-run` 只打印版本并校验版本严格递增与必填材料，不写文件、不访问网络。
 - `main` 是受保护分支：要求 PR 且状态检查通过。**不要直接 `git push origin main`**，
   发版提交一律经 PR 合并；tag 打在合并进 `main` 的那个 release 提交上。
 
@@ -34,8 +34,8 @@ Release 标题与提升流程；唯一命令入口是 `dart run scripts/publish.
 | `README.md` | `Project status` 的 `Current release` 改为新版本 | 人工 |
 
 前两份缺任意一份，脚本在改动版本号之前直接退出；`release.yml` 还会在构建前再查一次
-发布说明，避免白跑一次签名构建。三份文件与代码改动放在同一个 `docs: prepare vX.Y.Z release`
-提交里。
+发布说明，避免白跑一次签名构建。三份材料在发版前通过 `docs: prepare vX.Y.Z release`
+提交（可单独开 PR）合并进 `main`；相关代码改动已在更早的修复/功能 PR 中完成。
 
 ## 3. Release 标题
 

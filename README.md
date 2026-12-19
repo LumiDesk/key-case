@@ -180,10 +180,11 @@ dart run scripts/publish.dart patch   # or minor / major
 ```
 
 The script bumps `pubspec.yaml` and `lib/app/app_version.dart`, runs
-format/analyze/test, commits, tags, and pushes. CI builds a signed `arm64` APK
-and creates a **prerelease**: the title is `KeyCase X.Y.Z` and the body comes
-from `docs/release-notes/vX.Y.Z.md`. Promote it to latest after installing it on
-a device. The full process is in
+format/analyze/test, merges its release PR with a merge commit, then tags the
+release commit and pushes the tag. CI builds a signed `arm64` APK and creates a
+**prerelease**: the title is `KeyCase X.Y.Z` and the body comes from
+`docs/release-notes/vX.Y.Z.md`. Promote it to latest after installing and
+verifying it on a device. The full process is in
 [docs/dev/release.md](docs/dev/release.md).
 
 ## Project status
