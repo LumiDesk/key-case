@@ -6,21 +6,31 @@ on:
       - 'v*.*.*'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-      # 发布说明是 Release 正文的唯一来源；缺文件时在构建前失败，
-      # 不浪费一次签名构建。写法见 docs/dev/release.md。
-      - name: Verify release notes
+      # 发布说明与版本号必须一致；缺文件或对不上时在构建前失败。
+      - name: Verify release metadata
         run: |
           NOTES="docs/release-notes/${GITHUB_REF_NAME}.md"
           if [ ! -s "$NOTES" ]; then
             echo "缺少发布说明：$NOTES（模板见 docs/dev/release.md）" >&2
+            exit 1
+          fi
+          VERSION="${GITHUB_REF_NAME#v}"
+          PUB_VERSION=$(sed -n 's/^version: \([^+]*\)+\([0-9][0-9]*\)$/\1/p' pubspec.yaml | head -n1)
+          PUB_CODE=$(sed -n 's/^version: \([^+]*\)+\([0-9][0-9]*\)$/\2/p' pubspec.yaml | head -n1)
+          APP_VERSION=$(sed -n "s/^const String kAppVersion = '\([^']*\)';$/\1/p" lib/app/app_version.dart | head -n1)
+          APP_CODE=$(sed -n 's/^const int kAppBuildNumber = \([0-9][0-9]*\);$/\1/p' lib/app/app_version.dart | head -n1)
+          if [ "$VERSION" != "$PUB_VERSION" ] || [ "$VERSION" != "$APP_VERSION" ] || [ "$PUB_CODE" != "$APP_CODE" ]; then
+            echo "tag=$VERSION pubspec=$PUB_VERSION+$PUB_CODE app=$APP_VERSION+$APP_CODE 不一致" >&2
             exit 1
           fi
 
@@ -46,18 +56,49 @@ jobs:
           flutter analyze
           flutter test
 
-      # 签名材料入库在 signing/ 下；构建脚本直接读取，
-      # 不要把密码写进工作流日志。
-      # 只出 arm64：所有现役 Android 手机都是 64 位，单 ABI 能把包从 70MB 级压到 20MB 级。
+      # 签名材料入库在 signing/ 下；构建脚本直接读取，不把密码写进日志。
       - name: Build signed release APK
         run: flutter build apk --release --target-platform android-arm64
 
-      - name: Rename artifact
+      - name: Verify APK is arm64-only
+        run: |
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          test -f "$APK"
+          UNEXPECTED=$(unzip -Z1 "$APK" | awk -F/ '/^lib\// {print $2}' | sort -u | grep -vx 'arm64-v8a' || true)
+          if [ -n "$UNEXPECTED" ]; then
+            echo "APK 含意外 ABI 原生库：$UNEXPECTED" >&2
+            exit 1
+          fi
+          unzip -Z1 "$APK" | grep -qx 'lib/arm64-v8a/libflutter.so'
+          unzip -Z1 "$APK" | grep -q '^lib/arm64-v8a/libapp.so$'
+
+      - name: Stage release assets
         run: |
           cp build/app/outputs/flutter-apk/app-release.apk \
              "keycase-${GITHUB_REF_NAME}.apk"
           sha256sum "keycase-${GITHUB_REF_NAME}.apk" \
              > "keycase-${GITHUB_REF_NAME}.apk.sha256"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release-assets
+          path: keycase-*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: release-assets
+          path: .
 
       - name: Create prerelease
         env:

@@ -42,4 +42,14 @@ void main() {
       'Fingerprint unlock enabled',
     );
   });
+
+  test('英文计数与天数在单数时使用正确语法', () {
+    final en = resolveAppLocalizations(const Locale('en'));
+    expect(en.noticeImported(1), 'Imported 1 item');
+    expect(en.noticeImported(2), 'Imported 2 items');
+    expect(en.noticeMigrationImported(1), 'Migrated 1 token');
+    expect(en.iconLibraryCount(1), '1 icon');
+    expect(en.timeDaysAgo(1), '1 day ago');
+    expect(en.homeSecurityAlert(1), '1 item needs attention');
+  });
 }

@@ -35,7 +35,6 @@
 | `KcSubHeader` | 二级页头：返回按钮 + 标题 + 动作 |
 | `KcSectionLabel` | 卡片外的分组标签 |
 | `KcEmptyState` | 空态：圆形图标 + 标题 + 说明 + 可选主操作 |
-| `KcTopProgress` | 顶部不定长进度条 |
 
 ## 2. 展示（`lib/app/common_widgets_display.dart`）
 
@@ -110,3 +109,6 @@
 | `normalizeIconKey` | `lib/app/icons/icon_packs.dart` | 图标匹配规范化（小写 + 去非字母数字） |
 | `kcCodeEffectOf` | `lib/app/common_widgets_display.dart` | 把偏好里的 `CodeAnimation` 映射成 `KcCodeEffect` |
 | `compareVersions` | `lib/app/update/update_checker.dart` | 语义化版本比较 |
+| `kcLayoutHiddenOtp` | `lib/app/common_widgets_display.dart` | 隐藏验证码的几何圆布局（尺寸与圆点矩形列表） |
+| `kcContrastRatio` / `kcOnColor` / `kcEnsureContrast` | `lib/app/app_theme.dart` | WCAG 对比度计算、黑/白前景选择与主色明度校正 |
+| `kcSecondaryTextColor` / `kcMutedTextColor` | `lib/app/app_theme.dart` | 次级与辅助文字的统一高对比度令牌 |

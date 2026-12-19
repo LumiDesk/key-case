@@ -100,11 +100,12 @@ void main() {
       expect(test.vault.session, isNull);
     });
 
-    test('偏好读取失败时进入可恢复的锁定状态', () async {
+    test('偏好读取失败时使用默认值并继续启用截屏保护', () async {
+      final native = FakeNativeBridge();
       final controller = KeyCaseController(
         vault: FakeVaultRepository(),
         preferencesStore: _FailingPreferencesStore(),
-        nativeBridge: FakeNativeBridge(),
+        nativeBridge: native,
         biometrics: FakeBiometricAuth(),
         backups: FakeBackupService(),
       );
@@ -112,7 +113,9 @@ void main() {
       await controller.bootstrap();
 
       expect(controller.state.status, VaultStatus.locked);
-      expect(controller.state.error, KeyCaseError.vaultNotReadable);
+      expect(controller.state.error, isNull);
+      expect(controller.preferences.secureScreen, isTrue);
+      expect(native.secureScreen, isTrue);
       controller.dispose();
     });
   });
@@ -255,6 +258,54 @@ void main() {
       expect(test.preferences.value.autoLockSeconds, 60);
       expect(test.native.secureScreen, isTrue);
     });
+
+    test('并发偏好更新串行合并且不丢失字段', () async {
+      final store = _GatedPreferencesStore();
+      final controller = KeyCaseController(
+        vault: FakeVaultRepository(),
+        preferencesStore: store,
+        nativeBridge: FakeNativeBridge(),
+        biometrics: FakeBiometricAuth(),
+        backups: FakeBackupService(),
+      );
+      await controller.bootstrap();
+      await controller.unlock('pw');
+
+      final first = controller.updatePreferencesWith(
+        (preferences) => preferences.copyWith(secureScreen: false),
+      );
+      final second = controller.updatePreferencesWith(
+        (preferences) => preferences.copyWith(autoLockSeconds: 60),
+      );
+      store.gate.complete();
+      await Future.wait(<Future<void>>[first, second]);
+
+      expect(controller.preferences.secureScreen, isFalse);
+      expect(controller.preferences.autoLockSeconds, 60);
+      expect(store.value.secureScreen, isFalse);
+      expect(store.value.autoLockSeconds, 60);
+      controller.dispose();
+    });
+
+    test('偏好落盘失败保持旧值并显示保存失败', () async {
+      final controller = KeyCaseController(
+        vault: FakeVaultRepository(),
+        preferencesStore: _FailingSavePreferencesStore(),
+        nativeBridge: FakeNativeBridge(),
+        biometrics: FakeBiometricAuth(),
+        backups: FakeBackupService(),
+      );
+      await controller.bootstrap();
+      await controller.unlock('pw');
+
+      await controller.updatePreferencesWith(
+        (preferences) => preferences.copyWith(autoLockSeconds: 60),
+      );
+
+      expect(controller.preferences.autoLockSeconds, 0);
+      expect(controller.state.error, KeyCaseError.saveFailed);
+      controller.dispose();
+    });
   });
 
   group('生物识别', () {
@@ -346,6 +397,31 @@ void main() {
       expect(test.controller.state.biometricEnrolled, isFalse);
       expect(test.preferences.value.biometricEnabled, isFalse);
     });
+
+    test('指纹认证期间锁定后不会登记被清零的密钥', () async {
+      final biometrics = _LockingBiometricAuth();
+      final native = FakeNativeBridge();
+      final controller = KeyCaseController(
+        vault: FakeVaultRepository(),
+        preferencesStore: FakePreferencesStore(),
+        nativeBridge: native,
+        biometrics: biometrics,
+        backups: FakeBackupService(),
+      );
+      biometrics.onAuthenticated = controller.lock;
+      await controller.bootstrap();
+      await controller.unlock('pw');
+
+      final ok = await controller.enableBiometrics(
+        reason: 'enable',
+        cancelLabel: 'Cancel',
+      );
+
+      expect(ok, isFalse);
+      expect(native.vaultKey, isNull);
+      expect(controller.preferences.biometricEnabled, isFalse);
+      controller.dispose();
+    });
   });
 
   group('备份与导入', () {
@@ -408,6 +484,30 @@ void main() {
       expect(test.controller.state.status, VaultStatus.missing);
     });
 
+    test('备份替换后的清理阶段锁定不会重新发布解锁态', () async {
+      final native = _LockingNativeBridge();
+      final controller = KeyCaseController(
+        vault: FakeVaultRepository(data: testVault()),
+        preferencesStore: FakePreferencesStore(),
+        nativeBridge: native,
+        biometrics: FakeBiometricAuth(),
+        backups: FakeBackupService(),
+      );
+      native.onClear = controller.lock;
+      await controller.bootstrap();
+      await controller.unlock('pw');
+
+      final ok = await controller.importBackup(
+        bytes: Uint8List(1),
+        password: 'pw',
+      );
+
+      expect(ok, isFalse);
+      expect(controller.state.status, VaultStatus.locked);
+      expect(controller.state.data, isNull);
+      controller.dispose();
+    });
+
     test('导入 Aegis 明文导出并合并', () async {
       final test = makeController();
       await test.controller.bootstrap();
@@ -436,6 +536,7 @@ void main() {
           autoSnapshot: true,
           backupTreeUri: 'content://backup',
         ),
+        items: <VaultItem>[testLogin()],
       );
       await test.controller.bootstrap();
       await test.controller.unlock('pw');
@@ -444,6 +545,26 @@ void main() {
       expect(test.backups.snapshotCount, 1);
 
       await test.controller.toggleFavorite('login-1');
+      expect(test.controller.state.data!.itemById('login-1')!.favorite, isTrue);
+      expect(test.backups.snapshotCount, 1);
+    });
+
+    test('HOTP 计数器递增会触发自动快照', () async {
+      final test = makeController(
+        preferences: const AppPreferences(
+          autoSnapshot: true,
+          backupTreeUri: 'content://backup',
+        ),
+        items: <VaultItem>[
+          testToken(id: 'hotp-1', type: OtpType.hotp, counter: 0),
+        ],
+      );
+      await test.controller.bootstrap();
+      await test.controller.unlock('pw');
+
+      await test.controller.advanceHotp('hotp-1');
+
+      expect(test.controller.state.data!.itemById('hotp-1')!.totp!.counter, 1);
       expect(test.backups.snapshotCount, 1);
     });
   });
@@ -501,6 +622,8 @@ void main() {
 
       expect(harness.controller.state.status, VaultStatus.locked);
       expect(harness.controller.state.data, isNull);
+      expect(harness.vault.session, isNull);
+      expect(harness.vault.saveCount, 0);
       harness.controller.dispose();
     });
   });
@@ -527,10 +650,25 @@ class _GatedVault extends FakeVaultRepository {
 
   final Completer<void> gate = Completer<void>();
   bool block = false;
+  bool _lockedWhileBlocked = false;
+
+  @override
+  void lock() {
+    _lockedWhileBlocked = block;
+    super.lock();
+  }
 
   @override
   Future<Uint8List> save(VaultData data) async {
-    if (block) await gate.future;
+    if (block) {
+      await gate.future;
+      if (_lockedWhileBlocked) {
+        throw const VaultFormatException(
+          '锁定后在途保存已作废',
+          code: VaultErrorCode.locked,
+        );
+      }
+    }
     return super.save(data);
   }
 }
@@ -539,5 +677,48 @@ class _FailingPreferencesStore extends FakePreferencesStore {
   @override
   Future<AppPreferences> load() async {
     throw StateError('preferences unavailable');
+  }
+}
+
+class _GatedPreferencesStore extends FakePreferencesStore {
+  final Completer<void> gate = Completer<void>();
+  int _saves = 0;
+
+  @override
+  Future<void> save(AppPreferences preferences) async {
+    _saves++;
+    if (_saves == 1) await gate.future;
+    await super.save(preferences);
+  }
+}
+
+class _FailingSavePreferencesStore extends FakePreferencesStore {
+  @override
+  Future<void> save(AppPreferences preferences) async {
+    throw StateError('disk full');
+  }
+}
+
+class _LockingBiometricAuth extends FakeBiometricAuth {
+  void Function()? onAuthenticated;
+
+  @override
+  Future<BiometricResult> authenticate({
+    required String reason,
+    required String cancelLabel,
+    String title = 'KeyCase',
+  }) async {
+    onAuthenticated?.call();
+    return BiometricResult.success;
+  }
+}
+
+class _LockingNativeBridge extends FakeNativeBridge {
+  void Function()? onClear;
+
+  @override
+  Future<void> clearVaultKey() async {
+    onClear?.call();
+    await super.clearVaultKey();
   }
 }

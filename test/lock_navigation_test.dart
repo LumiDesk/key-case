@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keycase/app/keycase_controller.dart';
@@ -7,8 +10,10 @@ import 'package:keycase/main.dart';
 import 'package:keycase/pages/auth_pages.dart';
 import 'package:keycase/pages/detail_page.dart';
 import 'package:keycase/pages/editor_page.dart';
+import 'package:keycase/pages/settings_page.dart';
 
 import 'support/controller_factory.dart';
+import 'support/fakes.dart';
 import 'support/hosts.dart';
 
 Future<void> pumpApp(WidgetTester tester, KeyCaseController controller) async {
@@ -156,4 +161,131 @@ void main() {
     expect(title, '草稿令牌');
     await disposeTestController(tester, test.controller);
   });
+
+  testWidgets('保存中锁定：旧保存完成也不能弹掉锁屏', (tester) async {
+    final vault = _GatedSaveVault(
+      data: testVault(items: <VaultItem>[testLogin()]),
+    );
+    final controller = KeyCaseController(
+      vault: vault,
+      preferencesStore: FakePreferencesStore(
+        const AppPreferences(languageCode: 'zh'),
+      ),
+      nativeBridge: FakeNativeBridge(),
+      biometrics: FakeBiometricAuth(),
+      backups: FakeBackupService(),
+    );
+    addTearDown(controller.dispose);
+    await controller.bootstrap();
+    await controller.unlock('pw');
+    usePhoneSurface(tester);
+    await tester.pumpWidget(KeyCaseApp(controller: controller));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey<String>('nav_logins')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('login_add_fab')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ItemEditorPage), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, 'Probe');
+    vault.block = true;
+    await tester.tap(find.text('保存'));
+    await tester.pump();
+    controller.lock();
+    await tester.pumpAndSettle();
+    expect(find.byType(UnlockPage), findsOneWidget);
+
+    vault.gate.complete();
+    await tester.pumpAndSettle();
+
+    expect(controller.state.status, VaultStatus.locked);
+    expect(find.byType(UnlockPage), findsOneWidget);
+  });
+
+  testWidgets('详情页揭开的密码在锁定解锁后重新隐藏', (tester) async {
+    final test = makeController(
+      preferences: const AppPreferences(languageCode: 'zh'),
+      items: <VaultItem>[testLogin()],
+    );
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+    await pumpApp(tester, test.controller);
+
+    await tester.tap(find.text('GitHub'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('显示密码'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tr0ub4dor-correct'), findsOneWidget);
+
+    test.controller.lock();
+    await tester.pumpAndSettle();
+    await unlockWithPassword(tester);
+
+    expect(find.text('Tr0ub4dor-correct'), findsNothing);
+    expect(find.byTooltip('显示密码'), findsOneWidget);
+    await disposeTestController(tester, test.controller);
+  });
+
+  testWidgets('改密弹层显示真实校验错误，而不是被全局提示清空后误报', (tester) async {
+    final test = makeController(
+      preferences: const AppPreferences(languageCode: 'zh'),
+      items: <VaultItem>[testLogin()],
+    );
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+    await pumpApp(tester, test.controller);
+    await tester.tap(find.byKey(const ValueKey<String>('nav_settings')));
+    await tester.pumpAndSettle();
+
+    final settingsScrollable = find.descendant(
+      of: find.byType(SettingsPage),
+      matching: find.byType(Scrollable),
+    );
+    await tester.scrollUntilVisible(
+      find.text('修改主密码'),
+      300,
+      scrollable: settingsScrollable.first,
+    );
+    await tester.tap(find.text('修改主密码'));
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(AlertDialog);
+    final fields = find.descendant(
+      of: dialog,
+      matching: find.byType(TextField),
+    );
+    await tester.enterText(fields.at(0), 'pw');
+    await tester.enterText(fields.at(1), 'new');
+    await tester.enterText(fields.at(2), 'new');
+    await tester.tap(
+      find.descendant(
+        of: dialog,
+        matching: find.widgetWithText(FilledButton, '保存'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(
+      find.descendant(of: dialog, matching: find.text('主密码至少 8 位')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('主密码不正确')),
+      findsNothing,
+    );
+    await disposeTestController(tester, test.controller);
+  });
+}
+
+class _GatedSaveVault extends FakeVaultRepository {
+  _GatedSaveVault({required super.data});
+
+  final Completer<void> gate = Completer<void>();
+  bool block = false;
+
+  @override
+  Future<Uint8List> save(VaultData data) async {
+    if (block) await gate.future;
+    return super.save(data);
+  }
 }

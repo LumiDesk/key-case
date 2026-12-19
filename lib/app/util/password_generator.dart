@@ -78,9 +78,16 @@ String generatePassword(PasswordGeneratorOptions options) {
 /// 用同一把安全随机源取 [max] 以内的下标，拒绝采样避免取模偏差。
 int randomInt(int max) {
   if (max <= 0) return 0;
-  final limit = 256 - (256 % max);
+  final bitLength = max.bitLength;
+  final byteCount = (bitLength + 7) ~/ 8;
+  final excessBits = byteCount * 8 - bitLength;
   while (true) {
-    final value = randomBytes(1)[0];
-    if (value < limit) return value % max;
+    final bytes = randomBytes(byteCount);
+    var value = 0;
+    for (final byte in bytes) {
+      value = (value << 8) | byte;
+    }
+    value >>= excessBits;
+    if (value < max) return value;
   }
 }

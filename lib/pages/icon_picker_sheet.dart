@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import '../app/feedback.dart';
 import '../app/icons/icon_packs.dart';
+import '../app/keycase_scope.dart';
 import '../app/logging/app_logger.dart';
 import '../app/models/models.dart';
 import '../common_widgets.dart';
@@ -60,11 +61,14 @@ class _IconPickerSheetState extends State<_IconPickerSheet> {
     if (_pickingImage) return;
     setState(() => _pickingImage = true);
     try {
-      final picked = await ImagePicker().pickImage(
-        source: ImageSource.gallery,
-        maxWidth: 256,
-        maxHeight: 256,
-        imageQuality: 90,
+      final controller = KeyCaseScope.read(context);
+      final picked = await controller.runExternalActivity(
+        () => ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 256,
+          maxHeight: 256,
+          imageQuality: 90,
+        ),
       );
       if (picked == null) return;
       final bytes = await picked.readAsBytes();
@@ -78,6 +82,10 @@ class _IconPickerSheetState extends State<_IconPickerSheet> {
         }
       }
       if (!mounted) return;
+      final route = ModalRoute.of(context);
+      if (route == null || !route.isCurrent || !controller.state.isUnlocked) {
+        return;
+      }
       Navigator.of(context).pop(
         IconRef(
           kind: IconRef.kindCustom,

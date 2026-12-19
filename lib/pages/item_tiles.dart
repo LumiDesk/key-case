@@ -79,6 +79,12 @@ class _KcTokenTileState extends State<KcTokenTile> {
   void didUpdateWidget(covariant KcTokenTile oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.item.id != widget.item.id ||
+        oldWidget.item.totp?.secret != widget.item.totp?.secret ||
+        oldWidget.item.totp?.type != widget.item.totp?.type ||
+        oldWidget.item.totp?.algorithm != widget.item.totp?.algorithm ||
+        oldWidget.item.totp?.digits != widget.item.totp?.digits ||
+        oldWidget.item.totp?.period != widget.item.totp?.period ||
+        oldWidget.item.totp?.counter != widget.item.totp?.counter ||
         (widget.showCode && !oldWidget.showCode)) {
       _hideCode(notify: false);
     }
@@ -179,8 +185,7 @@ class _KcTokenTileState extends State<KcTokenTile> {
                           obscured: !visible,
                           style: Theme.of(context).textTheme.labelSmall
                               ?.copyWith(
-                                color: Theme.of(context).colorScheme.onSurface
-                                    .withValues(alpha: 0.45),
+                                color: kcMutedTextColor(context),
                                 fontFamily: kcCodeFontFamily,
                                 letterSpacing: 2,
                                 fontFeatures: const <FontFeature>[
@@ -258,9 +263,7 @@ class _ItemRow extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
-                          ),
+                          color: kcMutedTextColor(context),
                         ),
                       ),
                     ),

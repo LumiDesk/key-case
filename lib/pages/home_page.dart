@@ -208,7 +208,7 @@ class _OverviewCard extends StatelessWidget {
                   label: l10n.statSecurity,
                   color: issues > 0
                       ? kcSemantic(context, kcDanger)
-                      : theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                      : kcMutedTextColor(context),
                 ),
               ),
             ],
@@ -237,16 +237,14 @@ class _OverviewCard extends StatelessWidget {
                           ? l10n.homeSecurityAlert(issues)
                           : l10n.homeAllGood,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.72,
-                        ),
+                        color: kcSecondaryTextColor(context),
                       ),
                     ),
                   ),
                   Icon(
                     Icons.chevron_right_rounded,
                     size: 18,
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+                    color: kcMutedTextColor(context),
                   ),
                 ],
               ),
@@ -294,7 +292,7 @@ class _StatCell extends StatelessWidget {
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+              color: kcMutedTextColor(context),
             ),
           ),
         ],

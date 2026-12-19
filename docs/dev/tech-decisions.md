@@ -14,8 +14,9 @@
 - **KDF 与解密在后台 isolate；正文加密在主 isolate。** `Isolate.run` 的闭包会连同所在方法
   上下文一起被发送，在写队列闭包里调用会报 unsendable；正文只有几十 KB，主 isolate 加密
   只要几毫秒。
-- **改主密码：换新口令槽位，用同一 vault key 重新加密正文（新 nonce）。** vault key 不变，
-  因此 Keystore 包裹的密钥继续有效。
+- **改主密码：生成新的 vault key。** 新口令只包裹新 key，正文用新 key 重新加密（新 nonce）。
+  这样即使旧备份与旧密码同时泄露，也无法解密改密后的数据；代价是必须撤销生物识别登记，
+  由用户用新密码解锁后重新启用。
 
 ## 生物识别
 
@@ -24,30 +25,35 @@
   BiometricPrompt 的有效期在部分机型上互相竞争，会出现“验证通过但解密失败”。Keystore
   密钥不可导出，但**不由 BiometricPrompt 在密码学层强制用户在场**；拿到应用 UID 的执行环境
   可以绕过应用层提示。
-- 换库、恢复备份后 `vaultId` 不匹配会自动清除包裹密钥，避免拿旧 key 解新库；删除库/关闭
-  生物识别会删除 Keystore 别名。
+- 换库、恢复备份后 `vaultId` 不匹配会自动清除包裹密钥，避免拿旧 key 解新库；改密后主动清除
+  旧登记；删除库/关闭生物识别会删除 Keystore 别名。
 - 主密码始终是兜底路径；生物识别不可用或被系统清理时退回主密码。
 
 ## 数据与备份
 
 - **备份只有一种形态**：同一容器的副本 `.kcbak`。自动快照写用户选定的 SAF 目录（其下的
-  `KeyCase/` 子目录），保留最近 10 份；只在内容型修改后写，1 分钟内最多一次；轮转只处理
-  `keycase-*.kcbak`。主动导出通过原生 `ACTION_CREATE_DOCUMENT` 选择目标 URI 后直接写入。
+  `KeyCase/` 子目录），保留最近 10 份；只在内容型修改与 HOTP 计数递增后写，同一进程会话内
+  1 分钟最多一次；轮转只处理 `keycase-*.kcbak`，按修改时间由新到旧排列并始终保留本次文件。
+  快照先写不参与轮转的临时文档，完整写入后再改为正式名；主动导出通过原生
+  `ACTION_CREATE_DOCUMENT` 选择目标 URI 后直接写入。
 - **版本策略**：容器 `formatVersion` 保持 1，payload 当前 `schemaVersion 2`；升级前先读
   `schemaVersion`，比当前新的库提示升级应用，与当前 `schemaVersion` 不一致的库/备份拒绝读取。
   未来只追加迁移段，不回改历史段。
-- **容器读入有边界**：头部 1 MiB、正文 64 MiB，gzip 解压有输出上限；导入文件上限 64 MB。
-  Aegis 导入对 scrypt 参数设上限，避免恶意文件把内存打满。
+- **容器读写有统一上限**：头部 1 MiB、正文 64 MiB，gzip 解压有输出上限；封包、保存与
+  SAF 导入都使用同一个整文件上限。导入走原生流式读取，在分配前检查声明大小并在读取中
+  计数，不把所选文件复制到应用缓存。Aegis 导入对 scrypt 参数设上限，避免恶意文件把内存打满。
 
 ## UI 与技术选型
 
 - **状态管理用 `ChangeNotifier` + `InheritedNotifier`**，不引入 Provider / Riverpod / Bloc。
 - **保险库写入串行化。** Controller 用一个操作队列串行所有写操作；Repository 用会话 epoch
-  阻止锁定/换库后仍在途的保存复活会话。
+  阻止锁定/换库后仍在途的保存复活会话。解锁、恢复与改密在提交时递增 epoch；磁盘临时文件
+  写完后的最后复核与 rename 处于同一无 await 临界区。
 - **安全默认值**：截图保护默认开；复制密码/验证码后 60 秒自动清除剪贴板（内容仍匹配才清）；
   自动锁定默认立即。
 - **锁定用全屏解锁路由覆盖当前页面，不销毁导航栈。** 解锁后回到锁定前的页面和 Tab；
-  vault key 与保险库数据仍立即清空，页面里未保存的编辑草稿作为界面状态留在锁屏下方。
+  vault key 与保险库数据仍立即清空，页面里未保存的编辑草稿作为界面状态留在锁屏下方；
+  解锁后重新隐藏此前揭开的密码/验证码。所有异步页面收尾只处理自己的路由，不能弹掉锁屏。
 - **锚点菜单用外部库 `anchored_menu`**，应用只把设计令牌桥接到 `AnchoredMenuThemeData`；
   不维护本地菜单实现。
 - **界面字体与验证码字体分开。** 界面默认使用 IBM Plex Sans SC，设置可切换为系统字体；
@@ -55,19 +61,21 @@
   大写字母都占相同的 0.600em 字符步进。`FontFeature.tabularFigures` 不能约束比例字体里的
   字母，因此不能替代等宽字体。隐藏态不渲染字体圆点字符，而是按同一验证码样式的字符中心
   绘制几何圆；这样圆的大小、位置和胶囊宽度不依赖具体字体字形。
-- **图标包随 APK 打包，三套共 6800 个 SVG（约 16 MB）。** 目录声明不递归，因此
+- **图标包随 APK 打包，三套共 6810 个 SVG 文件（约 16 MB 十进制）。** 目录声明不递归，因此
   `pubspec.yaml` 要分别列出每套包的目录、`SVG/` 子目录与许可证文件。
-  - `simple`：KornaVue/aegis-simple-icons v269（Simple Icons，CC0），圆形品牌色徽章，
-    自动匹配只认这套与 `dashboard` 的 issuer 表。
+  - `simple`：KornaVue/aegis-simple-icons v269（Simple Icons，CC0），圆形品牌色徽章。
   - `dashboard`：homarr-labs/dashboard-icons（Apache-2.0），全彩服务 logo。只收每个品牌的
     主文件（去掉 `-dark`/`-light`/`-wordmark` 等变体），跳过 >25 KB 的巨型 SVG 与
     `<text>`/`<image>`/`<symbol>`/`<foreignObject>` 文件，并把 CSS 类规则摊平成元素属性
     ——`vector_graphics_compiler` 不解析样式表，不摊平会整片变黑。
   - `aegis`：aegis-icons（CC0），单色 2FA 徽章；只收与上面两套不重名的图标，
     避免选择器里出现两个同名徽章。
+  - 自动匹配按 `simple → dashboard → aegis` 的包顺序合并三套 issuer 表，先到先得；
+    图库按稳定 ref 去重索引（当前 6803 个唯一入口，重复名称不产生重复 key）。
   - 全彩包里大量纯黑字形在深色卡片上不可见，渲染时统一垫 `kcIconPlate` 浅色底板。
 - **品牌图标直接渲染 SVG**，不转成字体或位图：`flutter_svg` 按 SVG 文本缓存解析结果，
-  列表滚动不会重复解析。
+  列表滚动不会重复解析。应用自己的原始 SVG 文本缓存有容量上限，并在加载时绕过
+  `rootBundle` 的永久字符串缓存。
 - **换码动效自己实现，不引第三方动效库。** `KcAnimatedCode` 用一个 `AnimationController`
   做进出两层：飘散把旧码按 `TextPainter` 量到的字形位置拆成逐字粒子（上飘、缩小、淡出），
   滚动让旧码上移淡出、新码从下方推入。系统「移除动画」或用户关闭时降级成直接替换，

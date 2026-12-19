@@ -37,11 +37,48 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
   /// 手动揭开验证码的截止时间；到点后自动恢复隐藏。
   DateTime? _revealUntil;
   Timer? _revealTimer;
+  KeyCaseController? _controller;
+  int? _sessionGeneration;
+  String? _tokenSignature;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final controller = KeyCaseScope.read(context);
+    if (!identical(controller, _controller)) {
+      _controller?.removeListener(_onControllerChanged);
+      _controller = controller;
+      controller.addListener(_onControllerChanged);
+    }
+    _sessionGeneration = controller.sessionGeneration;
+    _tokenSignature = _signatureOf(
+      controller.state.data?.itemById(widget.itemId),
+    );
+  }
 
   @override
   void dispose() {
+    _controller?.removeListener(_onControllerChanged);
     _revealTimer?.cancel();
     super.dispose();
+  }
+
+  void _onControllerChanged() {
+    final controller = _controller;
+    if (controller == null) return;
+    final generation = controller.sessionGeneration;
+    final item = controller.state.data?.itemById(widget.itemId);
+    final signature = _signatureOf(item);
+    final sessionChanged = generation != _sessionGeneration;
+    final tokenChanged = signature != _tokenSignature;
+    _sessionGeneration = generation;
+    _tokenSignature = signature;
+    if (!sessionChanged && !tokenChanged) return;
+    _revealTimer?.cancel();
+    _revealTimer = null;
+    _revealUntil = null;
+    if (sessionChanged) _showPassword = false;
+    if (mounted) setState(() {});
   }
 
   void _openEditor(VaultItem item) {
@@ -63,8 +100,16 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
       destructive: true,
     );
     if (!confirmed || !mounted) return;
-    await controller.deleteItem(item.id);
-    if (mounted) Navigator.of(context).pop();
+    final deleted = await controller.deleteItem(item.id);
+    if (!mounted || !deleted) return;
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    if (route.isCurrent && controller.state.isUnlocked) {
+      navigator.pop(true);
+    } else {
+      navigator.removeRoute(route);
+    }
   }
 
   @override
@@ -79,7 +124,6 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: KcPage(
           child: Column(
             children: <Widget>[
@@ -180,7 +224,7 @@ class _ItemDetailPageState extends State<ItemDetailPage> {
                             ),
                             KcDetailRow(
                               label: l10n.detailTokenPeriod,
-                              value: '${item.totp!.period}s',
+                              value: l10n.secondsValue(item.totp!.period),
                             ),
                             if (item.totp!.isCounterBased)
                               KcDetailRow(
@@ -271,7 +315,7 @@ class _DetailHero extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                      color: kcSecondaryTextColor(context),
                     ),
                   ),
                 ),
@@ -320,8 +364,8 @@ class _LoginPanel extends StatelessWidget {
                 IconButton(
                   onPressed: onTogglePassword,
                   tooltip: showPassword
-                      ? l10n.detailHideCode
-                      : l10n.detailShowCode,
+                      ? l10n.actionHidePassword
+                      : l10n.actionShowPassword,
                   icon: Icon(
                     showPassword
                         ? Icons.visibility_off_outlined
@@ -366,13 +410,20 @@ class _LoginPanel extends StatelessWidget {
             ?.show(AppLocalizations.of(context).errorOpenLinkFailed);
       }
     } catch (error) {
-      AppLogger.warn('open url failed: $error');
+      AppLogger.warn('open url failed (${error.runtimeType})');
       if (context.mounted) {
         KcFeedbackScope.maybeOf(context)
             ?.show(AppLocalizations.of(context).errorOpenLinkFailed);
       }
     }
   }
+}
+
+String? _signatureOf(VaultItem? item) {
+  final secret = item?.totp;
+  if (secret == null) return null;
+  return '${secret.type.name}|${secret.secret}|${secret.algorithm.name}|'
+      '${secret.digits}|${secret.period}|${secret.counter}';
 }
 
 class _TokenPanel extends StatelessWidget {
@@ -457,9 +508,7 @@ class _TokenPanel extends StatelessWidget {
                                   letterSpacing: 6,
                                   color: visible
                                       ? theme.colorScheme.onSurface
-                                      : theme.colorScheme.onSurface.withValues(
-                                          alpha: 0.45,
-                                        ),
+                                      : kcMutedTextColor(context),
                                   fontFeatures: const <FontFeature>[
                                     FontFeature.tabularFigures(),
                                   ],
@@ -476,8 +525,7 @@ class _TokenPanel extends StatelessWidget {
                                   fadeOnly: true,
                                   obscured: !visible,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: theme.colorScheme.onSurface
-                                        .withValues(alpha: 0.45),
+                                    color: kcMutedTextColor(context),
                                     fontFamily: kcCodeFontFamily,
                                     letterSpacing: 2.4,
                                   ),
@@ -487,9 +535,7 @@ class _TokenPanel extends StatelessWidget {
                             Text(
                               visible ? l10n.actionCopy : l10n.detailShowCode,
                               style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurface.withValues(
-                                  alpha: 0.5,
-                                ),
+                                color: kcMutedTextColor(context),
                               ),
                             ),
                           ],
@@ -523,9 +569,7 @@ class _TokenPanel extends StatelessWidget {
                     Text(
                       '${l10n.detailTokenCounter}: ${secret.counter}',
                       style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurface.withValues(
-                          alpha: 0.55,
-                        ),
+                        color: kcMutedTextColor(context),
                       ),
                     ),
                     const Spacer(),

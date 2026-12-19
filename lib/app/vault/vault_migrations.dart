@@ -19,7 +19,7 @@ class VaultMigrations {
     if (version > VaultData.currentSchemaVersion) {
       throw const VaultFormatException(
         '该保险库由更新版本的 KeyCase 创建，请先升级应用',
-        code: VaultErrorCode.unsupportedVersion,
+        code: VaultErrorCode.newerVersion,
       );
     }
     if (version < VaultData.currentSchemaVersion) {

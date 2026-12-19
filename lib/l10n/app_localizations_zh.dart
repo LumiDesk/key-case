@@ -535,7 +535,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsGithub => 'GitHub';
 
   @override
-  String get settingsGithubDesc => 'github.com/LumiDesk/key-case';
+  String get settingsGithubDesc => 'github.com/LumiDesk/keycase';
 
   @override
   String get settingsDanger => '危险操作';
@@ -907,4 +907,27 @@ class AppLocalizationsZh extends AppLocalizations {
   String itemsCount(int count) {
     return '共 $count 条';
   }
+
+  @override
+  String get actionShowPassword => '显示密码';
+
+  @override
+  String get actionHidePassword => '隐藏密码';
+
+  @override
+  String get actionRetry => '重试';
+
+  @override
+  String get scanOpenSettings => '打开系统设置';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get errorVaultNewer => '保险库由更新版本的 KeyCase 创建，请先升级应用';
+
+  @override
+  String get errorBackupRotationFailed => '快照已保存，但清理旧备份失败';
 }

@@ -3,8 +3,10 @@ import '../app/keycase_controller.dart';
 import 'package:flutter/material.dart';
 
 import '../app/crypto/base32.dart';
+import '../app/app_theme.dart';
 import '../app/app_typography.dart';
 import '../app/keycase_scope.dart';
+import '../app/messages.dart';
 import '../app/models/models.dart';
 import '../app/util/password_generator.dart';
 import '../app/util/url_tools.dart';
@@ -54,6 +56,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   _EditorSnapshot? _baseline;
   bool _obscurePassword = true;
   bool _obscureSecret = true;
+  bool _saving = false;
   String? _error;
 
   OtpType _type = OtpType.totp;
@@ -144,6 +147,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
   }
 
   Future<void> _save() async {
+    if (_saving) return;
     final l10n = AppLocalizations.of(context);
     final controller = KeyCaseScope.read(context);
     final title = _title.text.trim();
@@ -164,8 +168,13 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       if (seenUrls.add(normalized)) urls.add(normalized);
     }
 
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
     final now = DateTime.now().toUtc();
     final original = _original;
+    final bool saved;
     if (_isToken) {
       final secret = normalizeBase32(_secret.text);
       if (secret.isEmpty) {
@@ -198,7 +207,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         icon: _icon,
         favorite: original?.favorite ?? false,
       );
-      await controller.saveItem(item);
+      saved = await controller.saveItem(item);
     } else {
       final item = VaultItem.loginItem(
         id: original?.id ?? '${now.microsecondsSinceEpoch}',
@@ -214,9 +223,26 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
         icon: _icon,
         favorite: original?.favorite ?? false,
       );
-      await controller.saveItem(item);
+      saved = await controller.saveItem(item);
     }
-    if (mounted) Navigator.of(context).pop();
+    if (!mounted) return;
+    if (!saved) {
+      final error = controller.lastOperationError;
+      setState(() {
+        _saving = false;
+        _error = error == null ? null : errorText(l10n, error);
+      });
+      return;
+    }
+    // 锁定路由可能压在编辑页上方；只移除自己的路由，不能直接弹栈顶。
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    if (route.isCurrent && controller.state.isUnlocked) {
+      navigator.pop(true);
+    } else {
+      navigator.removeRoute(route);
+    }
   }
 
   Future<void> _pickIcon() async {
@@ -252,7 +278,6 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
       },
       child: Scaffold(
         body: SafeArea(
-          bottom: false,
           child: KcPage(
             child: Column(
               children: <Widget>[
@@ -263,16 +288,24 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: TextButton(
-                        onPressed: _save,
-                        child: Text(
-                          l10n.actionSave,
-                          style: kcFontWeightStyle(
-                            FontWeight.w700,
-                            base: theme.textTheme.titleSmall?.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                        ),
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                l10n.actionSave,
+                                style: kcFontWeightStyle(
+                                  FontWeight.w700,
+                                  base: theme.textTheme.titleSmall?.copyWith(
+                                    color: theme.colorScheme.primary,
+                                  ),
+                                ),
+                              ),
                       ),
                     ),
                   ],
@@ -291,7 +324,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                             : l10n.editorTitle,
                         controller: _title,
                         hint: l10n.editorTitleHint,
-                        // 扫码预填的草稿已经有内容，不再抢焦点弹键盘。
+                        // 扫码预填的草稿已经有内容，不自动抢焦点弹键盘。
                         autofocus: isNew && widget.initialDraft == null,
                         onChanged: (_) => setState(() => _error = null),
                       ),
@@ -321,6 +354,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                                 onPressed: () => setState(
                                   () => _obscurePassword = !_obscurePassword,
                                 ),
+                                tooltip: _obscurePassword
+                                    ? l10n.actionShowPassword
+                                    : l10n.actionHidePassword,
                                 icon: Icon(
                                   _obscurePassword
                                       ? Icons.visibility_outlined
@@ -365,6 +401,9 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                             onPressed: () => setState(
                               () => _obscureSecret = !_obscureSecret,
                             ),
+                            tooltip: _obscureSecret
+                                ? l10n.actionShowPassword
+                                : l10n.actionHidePassword,
                             icon: Icon(
                               _obscureSecret
                                   ? Icons.visibility_outlined
@@ -446,7 +485,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                                 const KcRowDivider(indent: 0),
                                 KcMenuRow<int>(
                                   title: l10n.editorPeriod,
-                                  value: '$_period s',
+                                  value: l10n.secondsValue(_period),
                                   values: <int>[
                                     30,
                                     60,
@@ -454,7 +493,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                                   ],
                                   selected: _period,
                                   idOf: (value) => '$value',
-                                  labelOf: (value) => '$value',
+                                  labelOf: (value) => l10n.secondsValue(value),
                                   onSelected: (value) =>
                                       setState(() => _period = value),
                                   dense: true,
@@ -473,6 +512,7 @@ class _ItemEditorPageState extends State<ItemEditorPage> {
                                       initialValue: '$_counter',
                                       keyboardType: TextInputType.number,
                                     );
+                                    if (!mounted) return;
                                     final parsed = int.tryParse(value ?? '');
                                     if (parsed != null && parsed >= 0) {
                                       setState(() => _counter = parsed);
@@ -536,8 +576,7 @@ class _EditorIconRow extends StatelessWidget {
           Icon(
             Icons.chevron_right_rounded,
             size: 20,
-            color: Theme.of(context).colorScheme.onSurface
-                .withValues(alpha: 0.35),
+            color: kcMutedTextColor(context),
           ),
         ],
       ),

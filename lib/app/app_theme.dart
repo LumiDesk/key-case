@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:anchored_menu/anchored_menu.dart';
 import 'package:flutter/material.dart';
 
@@ -44,6 +46,16 @@ const List<Color> kcAccentPresets = <Color>[
   Color(0xFFDB2777),
 ];
 
+/// 首字母头像的固定色板；文字前景由相对亮度自动选择。
+const List<Color> kcAvatarColors = <Color>[
+  Color(0xFF2563EB),
+  Color(0xFF0E8C8C),
+  Color(0xFF7C3AED),
+  Color(0xFFD97706),
+  Color(0xFFDB2777),
+  Color(0xFF1F9D55),
+];
+
 Color kcContentSurfaceColor(Brightness brightness) =>
     brightness == Brightness.dark ? kcCardSurfaceDark : kcSurfaceLight;
 
@@ -78,10 +90,71 @@ Color kcPrimaryFor(AppPreferences preferences, Brightness brightness) {
   };
 }
 
-Color _onColor(Color color) =>
-    ThemeData.estimateBrightnessForColor(color) == Brightness.light
-    ? Colors.black
-    : Colors.white;
+double _relativeLuminance(Color color) {
+  double channel(double value) {
+    return value <= 0.03928
+        ? value / 12.92
+        : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
+  }
+
+  return 0.2126 * channel(color.r) +
+      0.7152 * channel(color.g) +
+      0.0722 * channel(color.b);
+}
+
+/// WCAG 对比度（1–21）。
+double kcContrastRatio(Color foreground, Color background) {
+  final first = _relativeLuminance(foreground);
+  final second = _relativeLuminance(background);
+  final lighter = math.max(first, second);
+  final darker = math.min(first, second);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+/// 在黑/白中选对比度更高的一方，避免 Material 的亮度阈值在边界色上误判。
+Color kcOnColor(Color background) {
+  const black = Color(0xFF000000);
+  const white = Color(0xFFFFFFFF);
+  return kcContrastRatio(black, background) >=
+          kcContrastRatio(white, background)
+      ? black
+      : white;
+}
+
+/// 把主色沿 HSL 明度轴调整到与背景至少 [minContrast] 的对比度。
+Color kcEnsureContrast(
+  Color color,
+  Color background, {
+  double minContrast = 4.5,
+}) {
+  if (kcContrastRatio(color, background) >= minContrast) return color;
+  final hsl = HSLColor.fromColor(color);
+  final darken = _relativeLuminance(background) > 0.5;
+  for (var step = 1; step <= 100; step++) {
+    final lightness = (hsl.lightness + (darken ? -step : step) / 100).clamp(
+      0.0,
+      1.0,
+    );
+    final candidate = HSLColor.fromAHSL(
+      color.a,
+      hsl.hue,
+      hsl.saturation,
+      lightness,
+    ).toColor();
+    if (kcContrastRatio(candidate, background) >= minContrast) {
+      return candidate;
+    }
+  }
+  return darken ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+}
+
+/// 页面副标题等次级文字，保证浅色/深色下都满足正文对比度。
+Color kcSecondaryTextColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.72);
+
+/// 输入提示、辅助说明等更轻的文字；仍保持可读对比度。
+Color kcMutedTextColor(BuildContext context) =>
+    Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.62);
 
 ThemeData buildKeyCaseTheme({
   required Brightness brightness,
@@ -89,12 +162,18 @@ ThemeData buildKeyCaseTheme({
 }) {
   final isDark = brightness == Brightness.dark;
   final useSystemColors = preferences.colorMode == ThemeColorMode.system;
-  final primary = kcPrimaryFor(preferences, brightness);
+  final requestedPrimary = kcPrimaryFor(preferences, brightness);
+  final primary = useSystemColors
+      ? requestedPrimary
+      : kcEnsureContrast(
+          requestedPrimary,
+          isDark ? kcCardSurfaceDark : kcSurfaceLight,
+        );
   final seedScheme = ColorScheme.fromSeed(
     seedColor: primary,
     brightness: brightness,
     primary: useSystemColors ? null : primary,
-    onPrimary: useSystemColors ? null : _onColor(primary),
+    onPrimary: useSystemColors ? null : kcOnColor(primary),
   );
   final canvas = isDark ? kcCanvasDark : kcCanvasLight;
   final colorScheme = seedScheme.copyWith(

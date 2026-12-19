@@ -27,7 +27,7 @@ class UpdateCheckException implements Exception {
 }
 
 const String _releasesApi =
-    'https://api.github.com/repos/LumiDesk/key-case/releases/latest';
+    'https://api.github.com/repos/LumiDesk/keycase/releases/latest';
 
 /// 手动检查更新（只在用户点按「检查更新」时联网）。
 ///

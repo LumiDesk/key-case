@@ -112,7 +112,7 @@ class _KcSpeedDialState extends State<KcSpeedDial>
     if (t == 0) return const SizedBox.shrink();
     final eased = Curves.easeOutCubic.transform(t);
     return IgnorePointer(
-      ignoring: t < 0.5,
+      ignoring: !widget.expanded || t < 0.5,
       child: ClipRect(
         child: Align(
           alignment: Alignment.bottomRight,

@@ -14,6 +14,7 @@ enum VaultErrorCode {
   wrongPassword,
   corrupted,
   unsupportedVersion,
+  newerVersion,
   notAVault,
   locked,
   tooLarge,
@@ -140,6 +141,8 @@ class VaultContainer {
   static const int _maxHeaderBytes = 1024 * 1024;
   static const int _maxPayloadBytes = 64 * 1024 * 1024;
   static const int _maxPlaintextBytes = 64 * 1024 * 1024;
+  static const int maxContainerBytes =
+      fileHeaderSize + _maxHeaderBytes + _maxPayloadBytes;
 
   static Future<CreatedVault> create({
     required String password,
@@ -244,7 +247,7 @@ class VaultContainer {
     );
   }
 
-  /// 用新口令替换口令槽位；vault key 与正文重新加密。
+  /// 用新口令替换口令槽位，并轮换 vault key 后重新加密正文。
   static Future<CreatedVault> changePassword({
     required UnlockedVault session,
     required String newPassword,
@@ -253,6 +256,7 @@ class VaultContainer {
     if (newPassword.isEmpty) {
       throw const VaultFormatException('主密码不能为空');
     }
+    final vaultKey = randomBytes(32);
     final salt = randomBytes(16);
     final slotId = newId();
     final passwordKey = await deriveArgon2idKey(
@@ -262,7 +266,7 @@ class VaultContainer {
     );
     final wrapped = await sealBytes(
       key: passwordKey,
-      plaintext: session.vaultKey,
+      plaintext: vaultKey,
       aad: slotAad(slotId, passwordSlotType),
     );
     final slot = KeySlot(
@@ -273,7 +277,7 @@ class VaultContainer {
       wrappedKey: wrapped.cipherText,
     );
     final encrypted = await _encryptPayload(
-      vaultKey: session.vaultKey,
+      vaultKey: vaultKey,
       payload: session.data.toJson(),
       vaultId: session.header.vaultId,
     );
@@ -288,11 +292,9 @@ class VaultContainer {
 
     return CreatedVault(
       bytes: _assemble(header, encrypted.cipherText),
-      // 新会话持有独立的 key 副本：调用方可以立即 close 旧会话，
-      // 共享同一个数组会把仍在使用的密钥清零。
       session: UnlockedVault(
         header: header,
-        vaultKey: Uint8List.fromList(session.vaultKey),
+        vaultKey: vaultKey,
         data: session.data,
       ),
     );
@@ -328,14 +330,31 @@ class VaultContainer {
     required Map<String, Object?> payload,
     required String vaultId,
   }) async {
-    final plaintext = Uint8List.fromList(
-      GZipEncoder().encode(utf8.encode(jsonEncode(payload))),
-    );
+    final encoded = Uint8List.fromList(utf8.encode(jsonEncode(payload)));
+    if (encoded.length > _maxPlaintextBytes) {
+      throw const VaultFormatException(
+        '保险库正文超过大小上限',
+        code: VaultErrorCode.tooLarge,
+      );
+    }
+    final plaintext = Uint8List.fromList(GZipEncoder().encode(encoded));
+    if (plaintext.length + macLength > _maxPayloadBytes) {
+      throw const VaultFormatException(
+        '保险库加密正文超过大小上限',
+        code: VaultErrorCode.tooLarge,
+      );
+    }
     final sealed = await sealBytes(
       key: vaultKey,
       plaintext: plaintext,
       aad: payloadAad(vaultId),
     );
+    if (sealed.cipherText.length > _maxPayloadBytes) {
+      throw const VaultFormatException(
+        '保险库加密正文超过大小上限',
+        code: VaultErrorCode.tooLarge,
+      );
+    }
     return (nonce: sealed.nonce, cipherText: sealed.cipherText);
   }
 
@@ -389,7 +408,7 @@ class VaultContainer {
         '保险库内容过大',
         code: VaultErrorCode.tooLarge,
       );
-    } catch (error) {
+    } catch (_) {
       throw const VaultFormatException(
         '保险库正文无法解压',
         code: VaultErrorCode.corrupted,
@@ -406,8 +425,11 @@ class VaultContainer {
       return VaultMigrations.decode(decoded.cast<String, Object?>());
     } on VaultFormatException {
       rethrow;
-    } catch (error) {
-      throw VaultFormatException('保险库正文无法解析：$error');
+    } catch (_) {
+      throw const VaultFormatException(
+        '保险库正文无法解析',
+        code: VaultErrorCode.corrupted,
+      );
     }
   }
 
@@ -486,6 +508,23 @@ class VaultContainer {
   }
 
   static VaultHeader _headerFromJson(Map<String, Object?> json) {
+    if ((json['formatVersion'] as num?)?.toInt() != formatVersion) {
+      throw const VaultFormatException(
+        '保险库头版本不匹配',
+        code: VaultErrorCode.corrupted,
+      );
+    }
+    final rawKdf = json['kdf'];
+    if (rawKdf is! Map ||
+        rawKdf['algorithm'] != 'argon2id' ||
+        rawKdf['memoryKib'] is! int ||
+        rawKdf['iterations'] is! int ||
+        rawKdf['parallelism'] is! int) {
+      throw const VaultFormatException(
+        '保险库 KDF 参数格式不正确',
+        code: VaultErrorCode.corrupted,
+      );
+    }
     final slots = <KeySlot>[];
     final rawSlots = json['slots'];
     if (rawSlots is! List) {
@@ -537,14 +576,12 @@ class VaultContainer {
       );
     }
     return VaultHeader(
-      formatVersion: (json['formatVersion'] as num?)?.toInt() ?? 0,
+      formatVersion: formatVersion,
       vaultId: vaultId,
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '')?.toUtc() ??
           DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
-      kdf: KdfParams.fromJson(
-        (json['kdf'] as Map?)?.cast<String, Object?>() ?? const {},
-      ),
+      kdf: KdfParams.fromJson(rawKdf.cast<String, Object?>()),
       slots: slots,
       payloadNonce: payloadNonce,
     );
@@ -568,6 +605,12 @@ class VaultContainer {
     ByteData.sublistView(out, 5, 9).setUint32(0, headerBytes.length);
     out.setAll(9, headerBytes);
     out.setAll(fileHeaderSize + headerBytes.length, ciphertext);
+    if (out.length > maxContainerBytes) {
+      throw const VaultFormatException(
+        '保险库文件超过大小上限',
+        code: VaultErrorCode.tooLarge,
+      );
+    }
     return out;
   }
 

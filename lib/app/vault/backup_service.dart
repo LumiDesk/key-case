@@ -1,10 +1,20 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:file_selector/file_selector.dart';
 import 'package:intl/intl.dart';
 
+import '../crypto/random.dart';
 import '../platform/native_bridge.dart';
+import 'vault_container.dart';
+
+class BackupRotationException implements Exception {
+  const BackupRotationException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 /// 备份：手动导出/导入 + 写进用户选定目录的自动快照。
 ///
@@ -15,7 +25,7 @@ class BackupService {
 
   static const int keepSnapshots = 10;
   static const String fileExtension = 'kcbak';
-  static const int maxImportBytes = 64 * 1024 * 1024;
+  static const int maxImportBytes = VaultContainer.maxContainerBytes;
 
   final NativeBridge _bridge;
 
@@ -28,8 +38,12 @@ class BackupService {
     required String dirUri,
     required Uint8List bytes,
   }) async {
-    final stamp = DateFormat('yyyyMMdd-HHmmss-SSS').format(DateTime.now());
-    final name = 'keycase-$stamp.$fileExtension';
+    final now = DateTime.now().toUtc();
+    final stamp = DateFormat('yyyyMMdd-HHmmss-SSS').format(now);
+    final suffix = randomBytes(4)
+        .map((byte) => byte.toRadixString(16).padLeft(2, '0'))
+        .join();
+    final name = 'keycase-$stamp-$suffix.$fileExtension';
     final ok = await _bridge.writeBackupFile(
       dirUri: dirUri,
       name: name,
@@ -39,11 +53,16 @@ class BackupService {
       throw const FileSystemException('无法写入备份目录');
     }
     final files = _backupNames(await _bridge.listBackupFiles(dirUri));
-    if (files.length > keepSnapshots) {
-      await _bridge.deleteBackupFiles(
+    final older = files.where((file) => file != name).toList(growable: false);
+    final keepOlder = keepSnapshots - 1;
+    if (older.length > keepOlder) {
+      final removed = await _bridge.deleteBackupFiles(
         dirUri: dirUri,
-        names: files.sublist(keepSnapshots),
+        names: older.sublist(keepOlder),
       );
+      if (!removed) {
+        throw const BackupRotationException('无法清理超过保留数量的旧快照');
+      }
     }
     return name;
   }
@@ -82,16 +101,11 @@ class BackupService {
     required String label,
     required List<String> extensions,
   }) async {
-    final file = await openFile(
-      acceptedTypeGroups: <XTypeGroup>[
-        XTypeGroup(label: label, extensions: extensions),
-      ],
-    );
-    if (file == null) return null;
-    final length = await file.length();
-    if (length > maxImportBytes) {
+    final bytes = await _bridge.pickImportFile();
+    if (bytes == null) return null;
+    if (bytes.length > maxImportBytes) {
       throw const FormatException('备份文件过大（超过 64 MB）');
     }
-    return file.readAsBytes();
+    return bytes;
   }
 }

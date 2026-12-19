@@ -52,6 +52,13 @@ void main() {
     expect(_toggleRotation(tester), closeTo(math.pi / 4, 1e-6));
 
     await tester.tap(toggle);
+    await tester.pump();
+    final collapsing = tester.widget<IgnorePointer>(
+      find
+          .ancestor(of: find.text('手动添加'), matching: find.byType(IgnorePointer))
+          .first,
+    );
+    expect(collapsing.ignoring, isTrue);
     await tester.pumpAndSettle();
 
     expect(find.text('扫码添加'), findsNothing);

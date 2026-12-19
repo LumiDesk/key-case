@@ -34,6 +34,7 @@ class KeyCaseController extends ChangeNotifier {
     BackupService? backups,
     NativeBridge? nativeBridge,
     BiometricAuth? biometrics,
+    this.now,
   }) : _vault = vault ?? VaultRepository(),
        _preferencesStore = preferencesStore ?? PreferencesStore(),
        _backups = backups ?? BackupService(),
@@ -47,13 +48,14 @@ class KeyCaseController extends ChangeNotifier {
   final BackupService _backups;
   final NativeBridge _native;
   final BiometricAuth _biometrics;
+  final DateTime Function()? now;
 
   /// 全应用唯一的秒级时钟，令牌列表与详情共用。
   ///
   /// 延迟到第一次访问时才创建：锁定页与只在登录项之间切换的页面不必常驻
   /// 一个每秒触发的 Timer。
   OtpClock? _clock;
-  OtpClock get clock => _clock ??= OtpClock();
+  OtpClock get clock => _clock ??= OtpClock(now: now);
 
   /// 检查更新是唯一会联网的动作；设置页用它显示行内加载态。
   final ValueNotifier<bool> updateCheckInProgress = ValueNotifier<bool>(false);
@@ -62,11 +64,17 @@ class KeyCaseController extends ChangeNotifier {
   AppPreferences _preferences = const AppPreferences();
 
   DateTime? _pausedAt;
-  bool _externalActivityOpen = false;
+  int _externalActivityDepth = 0;
+  bool _pausedWasExternal = false;
   bool _disposed = false;
+  int _sessionGeneration = 0;
+  KeyCaseError? _lastOperationError;
+  Future<void> _preferencesTail = Future<void>.value();
 
   /// 供异步扩展在回调落地前判断生命周期。
   bool get isDisposed => _disposed;
+  int get sessionGeneration => _sessionGeneration;
+  KeyCaseError? get lastOperationError => _lastOperationError;
   DateTime? _lastAutoSnapshotAt;
 
   /// 串行化所有会修改保险库的操作。每个操作在队列里读取“执行时”的状态，
@@ -87,6 +95,12 @@ class KeyCaseController extends ChangeNotifier {
   Future<void> bootstrap() async {
     try {
       _preferences = await _preferencesStore.load();
+    } catch (error) {
+      // 偏好损坏不能阻止解锁，也不能跳过默认应开启的截屏保护。
+      AppLogger.warn('load preferences failed: $error');
+      _preferences = const AppPreferences();
+    }
+    try {
       await _native.setSecureScreen(_preferences.secureScreen);
       final exists = await _vault.exists();
       _emit(
@@ -127,6 +141,7 @@ class KeyCaseController extends ChangeNotifier {
         password: password,
         data: VaultData(vaultId: '', createdAt: DateTime.now().toUtc()),
       );
+      _sessionGeneration++;
       _emit(
         _state.copyWith(
           status: VaultStatus.unlocked,
@@ -153,8 +168,11 @@ class KeyCaseController extends ChangeNotifier {
       return false;
     }
     _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
+    final generation = _sessionGeneration;
     try {
       final session = await _vault.unlock(password);
+      if (generation != _sessionGeneration) return false;
+      _sessionGeneration++;
       _clock?.resume();
       _emit(
         _state.copyWith(
@@ -165,8 +183,10 @@ class KeyCaseController extends ChangeNotifier {
       );
       return true;
     } on VaultFormatException catch (error) {
+      if (generation != _sessionGeneration) return false;
       _fail(_mapVaultError(error));
     } catch (error) {
+      if (generation != _sessionGeneration) return false;
       AppLogger.error('unlock failed', error);
       _fail(KeyCaseError.vaultNotReadable);
     }
@@ -184,6 +204,7 @@ class KeyCaseController extends ChangeNotifier {
       return false;
     }
     _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
+    final generation = _sessionGeneration;
     try {
       final header = await _vault.inspect();
       if (header == null) {
@@ -209,12 +230,14 @@ class KeyCaseController extends ChangeNotifier {
       }
       final vaultKey = await _native.readVaultKey(header.vaultId);
       if (vaultKey == null) {
-        // 密钥被系统清理（换指纹、恢复出厂、重装）：退回主密码并解除登记。
+        // Keystore 密钥被系统清理（清除应用数据、恢复出厂、重装）：退回主密码并解除登记。
         await disableBiometrics();
         _fail(KeyCaseError.biometricEnrolledMissing);
         return false;
       }
       final session = await _vault.unlockWithVaultKey(vaultKey);
+      if (generation != _sessionGeneration) return false;
+      _sessionGeneration++;
       _clock?.resume();
       _emit(
         _state.copyWith(
@@ -225,8 +248,10 @@ class KeyCaseController extends ChangeNotifier {
       );
       return true;
     } on VaultFormatException catch (error) {
+      if (generation != _sessionGeneration) return false;
       _fail(_mapVaultError(error));
     } catch (error) {
+      if (generation != _sessionGeneration) return false;
       AppLogger.error('biometric unlock failed', error);
       _fail(KeyCaseError.biometricFailed);
     }
@@ -245,6 +270,7 @@ class KeyCaseController extends ChangeNotifier {
       _fail(KeyCaseError.vaultLocked);
       return false;
     }
+    final generation = _sessionGeneration;
     if (!await _biometrics.isAvailable()) {
       _fail(KeyCaseError.biometricUnavailable);
       return false;
@@ -265,16 +291,40 @@ class KeyCaseController extends ChangeNotifier {
         _fail(KeyCaseError.biometricFailed);
         return false;
     }
+    if (generation != _sessionGeneration ||
+        !_state.isUnlocked ||
+        !identical(_vault.session, session)) {
+      return false;
+    }
     // vault key 由 Keystore 加密后落在原生侧，Dart 内存里不留持久副本。
     final stored = await _native.storeVaultKey(
-      key: session.vaultKey,
+      key: Uint8List.fromList(session.vaultKey),
       vaultId: session.header.vaultId,
     );
     if (!stored) {
       _fail(KeyCaseError.biometricUnavailable);
       return false;
     }
-    await updatePreferences(_preferences.copyWith(biometricEnabled: true));
+    if (generation != _sessionGeneration ||
+        !identical(_vault.session, session)) {
+      await _native.clearVaultKey();
+      return false;
+    }
+    final saved = await _updatePreferencesWith(
+      (preferences) => preferences.copyWith(biometricEnabled: true),
+    );
+    if (!saved) {
+      await _native.clearVaultKey();
+      return false;
+    }
+    if (generation != _sessionGeneration ||
+        !identical(_vault.session, session)) {
+      await _native.clearVaultKey();
+      await _updatePreferencesWith(
+        (preferences) => preferences.copyWith(biometricEnabled: false),
+      );
+      return false;
+    }
     _emit(
       _state.copyWith(
         biometricEnrolled: true,
@@ -286,7 +336,10 @@ class KeyCaseController extends ChangeNotifier {
 
   Future<void> disableBiometrics() async {
     await _native.clearVaultKey();
-    await updatePreferences(_preferences.copyWith(biometricEnabled: false));
+    final saved = await _updatePreferencesWith(
+      (preferences) => preferences.copyWith(biometricEnabled: false),
+    );
+    if (!saved) return;
     _emit(
       _state.copyWith(
         biometricEnrolled: false,
@@ -297,6 +350,7 @@ class KeyCaseController extends ChangeNotifier {
 
   void lock() {
     if (!_state.isUnlocked) return;
+    _sessionGeneration++;
     _clock?.pause();
     _vault.lock();
     _emit(
@@ -310,46 +364,92 @@ class KeyCaseController extends ChangeNotifier {
     );
   }
 
-  /// 打开系统文档选择器/扫码页前调用：这些外部界面会让进程进入后台，
-  /// 不应触发自动锁定，否则用户回来时流程被打断。
+  /// 打开系统文档/图片选择器前调用：这些外部界面会让进程短暂进入后台，
+  /// 不应打断当前选择流程。调用方必须与 [endExternalActivity] 成对使用。
   void beginExternalActivity() {
-    _externalActivityOpen = true;
+    _externalActivityDepth++;
+  }
+
+  void endExternalActivity() {
+    if (_externalActivityDepth > 0) _externalActivityDepth--;
+  }
+
+  Future<void> openAppSettings() => _native.openAppSettings();
+
+  /// 包裹会让应用短暂进入后台的系统选择器，无论成功、取消还是抛错都配对清理。
+  Future<T> runExternalActivity<T>(Future<T> Function() action) async {
+    beginExternalActivity();
+    try {
+      return await action();
+    } finally {
+      endExternalActivity();
+    }
   }
 
   void handleAppPaused() {
     _clock?.pause();
     _pausedAt = DateTime.now();
-    if (_externalActivityOpen) return;
+    _pausedWasExternal = _externalActivityDepth > 0;
+    if (_pausedWasExternal) return;
     if (_preferences.autoLockSeconds == 0) {
       lock();
     }
   }
 
   void handleAppResumed() {
-    _clock?.resume();
     final pausedAt = _pausedAt;
     _pausedAt = null;
-    final wasExternal = _externalActivityOpen;
-    _externalActivityOpen = false;
-    if (pausedAt == null || wasExternal || !_state.isUnlocked) return;
-    final timeout = _preferences.autoLockSeconds;
-    if (timeout < 0) return;
-    if (DateTime.now().difference(pausedAt).inSeconds >= timeout) {
-      lock();
+    final wasExternal = _pausedWasExternal;
+    _pausedWasExternal = false;
+    if (pausedAt == null || wasExternal || !_state.isUnlocked) {
+      if (_state.isUnlocked) _clock?.resume();
+      return;
     }
+    final timeout = _preferences.autoLockSeconds;
+    if (timeout >= 0 &&
+        DateTime.now().difference(pausedAt).inSeconds >= timeout) {
+      lock();
+      return;
+    }
+    _clock?.resume();
   }
 
   Future<void> updatePreferences(AppPreferences next) async {
-    final previous = _preferences;
-    _preferences = next;
-    await _preferencesStore.save(next);
-    if (previous.secureScreen != next.secureScreen) {
-      await _native.setSecureScreen(next.secureScreen);
-    }
-    if (!next.biometricEnabled && previous.biometricEnabled) {
-      await _native.clearVaultKey();
-    }
-    _emit(_state.copyWith(biometricEnrolled: next.biometricEnabled));
+    await _updatePreferencesWith((_) => next);
+  }
+
+  /// 以控制器当前值为基准做字段更新，并串行落盘，避免旧快照覆盖新设置。
+  Future<void> updatePreferencesWith(
+    AppPreferences Function(AppPreferences) transform,
+  ) async {
+    await _updatePreferencesWith(transform);
+  }
+
+  Future<bool> _updatePreferencesWith(
+    AppPreferences Function(AppPreferences) transform,
+  ) {
+    final result = _preferencesTail.then((_) async {
+      final previous = _preferences;
+      final next = transform(previous);
+      try {
+        await _preferencesStore.save(next);
+        if (previous.secureScreen != next.secureScreen) {
+          await _native.setSecureScreen(next.secureScreen);
+        }
+        if (!next.biometricEnabled && previous.biometricEnabled) {
+          await _native.clearVaultKey();
+        }
+        _preferences = next;
+        _emit(_state.copyWith(biometricEnrolled: next.biometricEnabled));
+        return true;
+      } catch (error) {
+        AppLogger.error('save preferences failed', error);
+        _fail(KeyCaseError.saveFailed);
+        return false;
+      }
+    });
+    _preferencesTail = result.then<void>((_) {}, onError: (Object _) {});
+    return result;
   }
 
   void clearError() => _emit(_state.copyWith(clearError: true));
@@ -364,12 +464,14 @@ class KeyCaseController extends ChangeNotifier {
       VaultErrorCode.notAVault ||
       VaultErrorCode.tooLarge ||
       VaultErrorCode.migration => KeyCaseError.vaultCorrupted,
+      VaultErrorCode.newerVersion => KeyCaseError.vaultNewer,
       VaultErrorCode.locked => KeyCaseError.vaultLocked,
       VaultErrorCode.unknown => KeyCaseError.vaultNotReadable,
     };
   }
 
   void _fail(KeyCaseError error) {
+    _lastOperationError = error;
     _emit(_state.copyWith(busy: false, error: error));
   }
 
@@ -395,8 +497,8 @@ class KeyCaseController extends ChangeNotifier {
     try {
       await _backups.writeSnapshot(dirUri: dirUri, bytes: bytes);
       _lastAutoSnapshotAt = now;
-      await updatePreferences(
-        _preferences.copyWith(
+      await updatePreferencesWith(
+        (preferences) => preferences.copyWith(
           lastBackupAt: DateTime.now().millisecondsSinceEpoch,
         ),
       );

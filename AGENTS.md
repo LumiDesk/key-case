@@ -158,7 +158,8 @@ flutter build apk --debug
 flutter build apk --release
 ```
 
-- 开发验收只在模拟器 `emulator-5554` 上进行；不安装、不测试物理机。
+- 日常开发验收只在模拟器 `emulator-5554` 上进行；发布候选按 `docs/dev/release.md`
+  需要在真机完成验收后再提升为 Latest。
 - 演示数据：`--dart-define=SEED_DEMO=true` 会创建示例库并自动解锁，仅用于本地截图与点按验收。
 
 ## CI 与发版

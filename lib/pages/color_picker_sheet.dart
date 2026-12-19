@@ -41,9 +41,11 @@ class _ThemeColorPickerSheetState extends State<_ThemeColorPickerSheet> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final onColor = _color.computeLuminance() > 0.48
-        ? Colors.black
-        : Colors.white;
+    final previewColor = kcEnsureContrast(
+      _color,
+      theme.brightness == Brightness.dark ? kcCardSurfaceDark : kcSurfaceLight,
+    );
+    final onColor = kcOnColor(previewColor);
 
     return SafeArea(
       top: false,
@@ -58,7 +60,7 @@ class _ThemeColorPickerSheetState extends State<_ThemeColorPickerSheet> {
             Container(
               height: 76,
               decoration: BoxDecoration(
-                color: _color,
+                color: previewColor,
                 borderRadius: BorderRadius.circular(kcRadiusLg),
                 border: Border.all(color: theme.colorScheme.outlineVariant),
               ),
@@ -169,14 +171,14 @@ class _HsvSlider extends StatelessWidget {
                 child: Text(
                   label,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                    color: kcMutedTextColor(context),
                   ),
                 ),
               ),
               Text(
                 max > 1 ? '${value.round()}°' : '${(value * 100).round()}%',
                 style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.45),
+                  color: kcMutedTextColor(context),
                   fontFeatures: const <FontFeature>[
                     FontFeature.tabularFigures(),
                   ],

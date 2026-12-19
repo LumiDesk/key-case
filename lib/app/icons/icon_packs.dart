@@ -58,8 +58,6 @@ class IconPackIcon {
   final String path;
 
   /// 存进 [IconRef.name] 的标识：默认包用裸名称，其余包加 `包名:` 前缀。
-  ///
-  /// 裸名称保持旧的存储格式，老条目不需要迁移。
   String get ref => pack == IconPackId.simple ? name : '${pack.name}:$name';
 
   @override
@@ -165,6 +163,7 @@ class IconPacks {
         name: raw.name,
         path: '${spec.assetRoot}/${raw.filename}',
       );
+      if (_byRef.containsKey(icon.ref)) continue;
       entries.add((
         icon: icon,
         lower: raw.name.toLowerCase(),
@@ -244,8 +243,8 @@ class IconPacks {
   }
 
   String? _match(String text) {
-    final cached = _matchCache.remove(text);
-    if (cached != null) {
+    if (_matchCache.containsKey(text)) {
+      final cached = _matchCache.remove(text);
       _matchCache[text] = cached;
       return cached;
     }
@@ -275,11 +274,11 @@ class IconPacks {
         }
       }
     }
-    if (result != null) _storeMatch(text, result);
+    _storeMatch(text, result);
     return result;
   }
 
-  void _storeMatch(String text, String value) {
+  void _storeMatch(String text, String? value) {
     _matchCache[text] = value;
     if (_matchCache.length > _maxMatchCache) {
       _matchCache.remove(_matchCache.keys.first);
@@ -287,19 +286,30 @@ class IconPacks {
   }
 
   static const int _maxMatchCache = 256;
+  static const int _maxSvgCache = 128;
 
   /// 读取 SVG 文本（按图标缓存 Future）。
   Future<String?> svgFor(String ref) {
-    return _svgFutures.putIfAbsent(ref, () async {
+    final cached = _svgFutures.remove(ref);
+    if (cached != null) {
+      _svgFutures[ref] = cached;
+      return cached;
+    }
+    final future = () async {
       final icon = find(ref);
       if (icon == null) return null;
       try {
-        return await rootBundle.loadString(icon.path);
+        return await rootBundle.loadString(icon.path, cache: false);
       } catch (error) {
         AppLogger.warn('icon svg load failed ($ref): $error');
         return null;
       }
-    });
+    }();
+    _svgFutures[ref] = future;
+    if (_svgFutures.length > _maxSvgCache) {
+      _svgFutures.remove(_svgFutures.keys.first);
+    }
+    return future;
   }
 
   /// 搜索：按名称、issuer 命中；空查询返回全部。

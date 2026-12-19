@@ -1,6 +1,7 @@
 import 'package:anchored_menu/anchored_menu.dart';
 import 'package:flutter/material.dart';
 
+import '../app/app_theme.dart';
 import '../app/icons/brand_icon.dart';
 import '../app/icons/icon_pack_labels.dart';
 import '../app/icons/icon_packs.dart';
@@ -72,10 +73,8 @@ class _IconLibraryPageState extends State<IconLibraryPage> {
                 const SizedBox(height: 4),
                 Text(
                   packLabel(l10n, icon.pack),
-                  style: Theme.of(sheetContext).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(sheetContext).colorScheme.onSurface
-                        .withValues(alpha: 0.58),
-                  ),
+                  style: Theme.of(sheetContext).textTheme.bodySmall
+                      ?.copyWith(color: kcSecondaryTextColor(sheetContext)),
                 ),
               ],
             ),
@@ -93,7 +92,6 @@ class _IconLibraryPageState extends State<IconLibraryPage> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: KcPage(
           child: Column(
             children: <Widget>[
@@ -142,9 +140,7 @@ class _IconLibraryPageState extends State<IconLibraryPage> {
                       child: Text(
                         l10n.iconLibraryCount(icons.length),
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.55,
-                          ),
+                          color: kcMutedTextColor(context),
                         ),
                       ),
                     ),

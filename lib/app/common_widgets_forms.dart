@@ -68,9 +68,7 @@ class KcSettingsRow extends StatelessWidget {
                       child: Text(
                         subtitle!,
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.58,
-                          ),
+                          color: kcSecondaryTextColor(context),
                         ),
                       ),
                     ),
@@ -84,7 +82,7 @@ class KcSettingsRow extends StatelessWidget {
               Icon(
                 Icons.chevron_right_rounded,
                 size: 20,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+                color: kcMutedTextColor(context),
               ),
           ],
         ),
@@ -217,14 +215,14 @@ class KcMenuRow<T> extends StatelessWidget {
           Text(
             value,
             style: theme.textTheme.bodyMedium?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+              color: kcSecondaryTextColor(context),
             ),
           ),
           const SizedBox(width: 2),
           Icon(
             Icons.expand_more_rounded,
             size: 20,
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+            color: kcMutedTextColor(context),
           ),
         ],
       ),
@@ -250,14 +248,14 @@ class KcMenuRow<T> extends StatelessWidget {
             Text(
               value,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: kcSecondaryTextColor(context),
               ),
             ),
             const SizedBox(width: 4),
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+              color: kcMutedTextColor(context),
             ),
           ],
         ),
@@ -299,14 +297,14 @@ class KcValueRow extends StatelessWidget {
             Text(
               value,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                color: kcSecondaryTextColor(context),
               ),
             ),
             const SizedBox(width: 4),
             Icon(
               Icons.chevron_right_rounded,
               size: 18,
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+              color: kcMutedTextColor(context),
             ),
           ],
         ),
@@ -366,7 +364,7 @@ class KcLabeledField extends StatelessWidget {
             style: kcFontWeightStyle(
               FontWeight.w600,
               base: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                color: kcMutedTextColor(context),
               ),
             ),
           ),
@@ -387,7 +385,7 @@ class KcLabeledField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: hint,
             hintStyle: theme.textTheme.bodyLarge?.copyWith(
-              color: theme.colorScheme.onSurface.withValues(alpha: 0.35),
+              color: kcMutedTextColor(context),
             ),
             suffixIcon: suffix,
           ),

@@ -19,6 +19,23 @@ val keystoreProperties = Properties().apply {
     text.reader().use { load(it) }
 }
 
+// Flutter 通过 -Ptarget-platform 指定本次构建的 Flutter ABI。插件自带的默认
+// abiFilters 固定为三个 ABI，会让插件 AAR 的其它 ABI 库混入单 ABI 发布包；
+// 这里把原生库过滤对齐到 Flutter 实际产出的 ABI，同时保留调试构建的多 ABI 支持。
+val requestedAbis: List<String>? = (project.findProperty("target-platform") as? String)
+    ?.split(",")
+    ?.map { it.trim() }
+    ?.mapNotNull {
+        when (it) {
+            "android-arm" -> "armeabi-v7a"
+            "android-arm64" -> "arm64-v8a"
+            "android-x64" -> "x86_64"
+            else -> null
+        }
+    }
+    ?.distinct()
+    ?.takeIf { it.isNotEmpty() }
+
 android {
     namespace = "top.talyra42.keycase"
     compileSdk = flutter.compileSdkVersion
@@ -37,6 +54,12 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        ndk {
+            abiFilters.clear()
+            abiFilters.addAll(
+                requestedAbis ?: listOf("armeabi-v7a", "arm64-v8a", "x86_64"),
+            )
+        }
     }
 
     signingConfigs {

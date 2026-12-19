@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -75,24 +76,33 @@ void main() {
       );
     });
 
-    test('seal 后旧口令仍可解锁，且内容一致', () async {
+    test('同一明文连续 seal 会换新 nonce 并产生不同密文', () async {
       final created = await VaultContainer.create(
         password: 'right',
-        data: emptyVault(),
+        data: emptyVault().copyWith(items: <VaultItem>[item()]),
         kdfParams: testKdf,
       );
-      final updated = created.session.withData(
-        created.session.data.copyWith(items: <VaultItem>[item()]),
-      );
-      final bytes = await VaultContainer.seal(updated);
+      final first = await VaultContainer.seal(created.session);
+      final second = await VaultContainer.seal(created.session);
+      final firstHeader = VaultContainer.inspect(first);
+      final secondHeader = VaultContainer.inspect(second);
 
-      final unlocked = await VaultContainer.unlock(
-        password: 'right',
-        bytes: bytes,
+      expect(
+        firstHeader.payloadNonce,
+        isNot(equals(secondHeader.payloadNonce)),
       );
-      expect(unlocked.data.items.single.title, 'GitHub');
-      // 每次保存都换 nonce，因此同样的明文不会产生同样的密文。
-      expect(bytes.length, isNot(created.bytes.length));
+      expect(first, isNot(equals(second)));
+
+      final firstUnlocked = await VaultContainer.unlock(
+        password: 'right',
+        bytes: first,
+      );
+      final secondUnlocked = await VaultContainer.unlock(
+        password: 'right',
+        bytes: second,
+      );
+      expect(firstUnlocked.data.items.single.title, 'GitHub');
+      expect(secondUnlocked.data.items.single.title, 'GitHub');
     });
 
     test('改主密码后旧口令失效、新口令可用', () async {
@@ -107,6 +117,7 @@ void main() {
         newPassword: 'new-password',
         kdfParams: testKdf,
       );
+      expect(rotated.session.vaultKey, isNot(equals(created.session.vaultKey)));
 
       await expectLater(
         VaultContainer.unlock(password: 'old-password', bytes: rotated.bytes),
@@ -119,6 +130,32 @@ void main() {
       );
       expect(unlocked.data.items.single.title, 'GitHub');
       expect(unlocked.data.vaultId, created.session.header.vaultId);
+    });
+
+    test('拒绝内层版本或 KDF 算法不一致的头部', () async {
+      final created = await VaultContainer.create(
+        password: 'right',
+        data: emptyVault(),
+        kdfParams: testKdf,
+      );
+      for (final mutate in <void Function(Map<String, Object?>)>[
+        (header) => header['formatVersion'] = 0,
+        (header) {
+          (header['kdf']! as Map<String, Object?>)['algorithm'] = 'pbkdf2';
+        },
+      ]) {
+        final bytes = _rewriteHeader(created.bytes, mutate);
+        await expectLater(
+          VaultContainer.unlock(password: 'right', bytes: bytes),
+          throwsA(
+            isA<VaultFormatException>().having(
+              (error) => error.code,
+              'code',
+              VaultErrorCode.corrupted,
+            ),
+          ),
+        );
+      }
     });
 
     test('用 vault key 直接解锁（生物识别路径）', () async {
@@ -167,4 +204,25 @@ void main() {
       expect(restored.createdAt, original.createdAt);
     });
   });
+}
+
+Uint8List _rewriteHeader(
+  Uint8List bytes,
+  void Function(Map<String, Object?> header) mutate,
+) {
+  final headerLength = ByteData.sublistView(bytes, 5, 9).getUint32(0);
+  final headerEnd = 9 + headerLength;
+  final decoded = jsonDecode(utf8.decode(bytes.sublist(9, headerEnd)));
+  final header = (decoded as Map).cast<String, Object?>();
+  final kdf = (header['kdf']! as Map).cast<String, Object?>();
+  header['kdf'] = kdf;
+  mutate(header);
+  final encoded = utf8.encode(jsonEncode(header));
+  final payload = bytes.sublist(headerEnd);
+  final out = Uint8List(9 + encoded.length + payload.length);
+  out.setAll(0, bytes.sublist(0, 5));
+  ByteData.sublistView(out, 5, 9).setUint32(0, encoded.length);
+  out.setAll(9, encoded);
+  out.setAll(9 + encoded.length, payload);
+  return out;
 }

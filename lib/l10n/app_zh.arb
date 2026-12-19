@@ -181,7 +181,7 @@
   "settingsLicensesDesc": "Flutter 与第三方组件",
   "settingsPrivacyBody": "KeyCase 不上传任何数据：没有账号、没有云同步、没有统计。所有内容都保存在本机的加密容器里。",
   "settingsGithub": "GitHub",
-  "settingsGithubDesc": "github.com/LumiDesk/key-case",
+  "settingsGithubDesc": "github.com/LumiDesk/keycase",
   "settingsDanger": "危险操作",
   "settingsDeleteVault": "删除保险库",
   "settingsDeleteVaultDesc": "永久删除本机所有密码和令牌",
@@ -349,5 +349,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "actionShowPassword": "显示密码",
+  "actionHidePassword": "隐藏密码",
+  "actionRetry": "重试",
+  "scanOpenSettings": "打开系统设置",
+  "secondsValue": "{seconds} 秒",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorVaultNewer": "保险库由更新版本的 KeyCase 创建，请先升级应用",
+  "errorBackupRotationFailed": "快照已保存，但清理旧备份失败"
 }

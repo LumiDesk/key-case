@@ -1,3 +1,4 @@
+import '../crypto/base32.dart';
 import '../models/models.dart';
 
 /// otpauth URI 解析结果。
@@ -54,63 +55,118 @@ OtpauthPayload? parseOtpauthUri(String raw) {
   } on FormatException {
     return null;
   }
-  if (uri.scheme.toLowerCase() != 'otpauth') return null;
+  try {
+    if (uri.scheme.toLowerCase() != 'otpauth') return null;
+    final hostType = switch (uri.host.toLowerCase()) {
+      'hotp' => OtpType.hotp,
+      'totp' => OtpType.totp,
+      'steam' => OtpType.steam,
+      _ => null,
+    };
+    if (hostType == null) return null;
 
-  final hostType = switch (uri.host.toLowerCase()) {
-    'hotp' => OtpType.hotp,
-    'totp' => OtpType.totp,
-    'steam' => OtpType.steam,
-    _ => null,
-  };
-  final params = uri.queryParameters;
-  final isSteam =
-      hostType == OtpType.steam ||
-      (params['encoder'] ?? '').toLowerCase() == 'steam' ||
-      (params['issuer'] ?? '').toLowerCase() == 'steam';
-  final type = isSteam ? OtpType.steam : hostType;
-  if (type == null) return null;
-  final secret = (params['secret'] ?? '').toUpperCase().replaceAll(' ', '');
-  if (secret.isEmpty) return null;
-  if (!RegExp(r'^[A-Z2-7]+=*$').hasMatch(secret)) return null;
+    final params = uri.queryParameters;
+    final encoder = (params['encoder'] ?? '').trim().toLowerCase();
+    final isSteam = hostType == OtpType.steam || encoder == 'steam';
+    if (hostType == OtpType.hotp && encoder == 'steam') return null;
+    final type = isSteam ? OtpType.steam : hostType;
 
-  final label = Uri.decodeComponent(
-    uri.path.startsWith('/') ? uri.path.substring(1) : uri.path,
-  );
-  var issuer = (params['issuer'] ?? '').trim();
-  var account = label.trim();
-  final separator = label.indexOf(':');
-  if (separator > 0) {
-    if (issuer.isEmpty) issuer = label.substring(0, separator).trim();
-    account = label.substring(separator + 1).trim();
-  }
+    final rawSecret = params['secret'] ?? '';
+    final secret = normalizeBase32(rawSecret);
+    if (secret.isEmpty) return null;
+    try {
+      final decoded = base32Decode(rawSecret);
+      if (decoded.isEmpty) return null;
+    } on FormatException {
+      return null;
+    }
 
-  final algorithm = type == OtpType.steam
-      ? OtpHashAlgorithm.sha1
-      : switch ((params['algorithm'] ?? 'SHA1').toUpperCase()) {
+    final rawLabel = uri.path.startsWith('/')
+        ? uri.path.substring(1)
+        : uri.path;
+    final label = Uri.decodeComponent(rawLabel);
+    var issuer = (params['issuer'] ?? '').trim();
+    var account = label.trim();
+    final separator = label.indexOf(':');
+    if (separator > 0) {
+      if (issuer.isEmpty) issuer = label.substring(0, separator).trim();
+      account = label.substring(separator + 1).trim();
+    }
+
+    final OtpHashAlgorithm algorithm;
+    if (type == OtpType.steam) {
+      algorithm = OtpHashAlgorithm.sha1;
+    } else {
+      final rawAlgorithm = params['algorithm'];
+      if (rawAlgorithm == null || rawAlgorithm.trim().isEmpty) {
+        algorithm = OtpHashAlgorithm.sha1;
+      } else {
+        algorithm = switch (rawAlgorithm.trim().toUpperCase()) {
+          'SHA1' => OtpHashAlgorithm.sha1,
           'SHA256' => OtpHashAlgorithm.sha256,
           'SHA512' => OtpHashAlgorithm.sha512,
-          _ => OtpHashAlgorithm.sha1,
+          _ => throw const FormatException('不支持的 OTP 算法'),
         };
-  final rawDigits = int.tryParse(params['digits'] ?? '');
-  final digits = type == OtpType.steam ? 5 : (rawDigits == 8 ? 8 : 6);
-  final rawPeriod = int.tryParse(params['period'] ?? '');
-  final period = type == OtpType.steam
-      ? 30
-      : (rawPeriod != null && rawPeriod >= 1 && rawPeriod <= 300
-            ? rawPeriod
-            : 30);
-  final counter = int.tryParse(params['counter'] ?? '') ?? 0;
+      }
+    }
 
-  return OtpauthPayload(
-    type: type,
-    secret: secret,
-    issuer: issuer,
-    account: account,
-    algorithm: algorithm,
-    digits: digits,
-    period: period,
-    counter: counter < 0 ? 0 : counter,
-  );
+    final int digits;
+    if (type == OtpType.steam) {
+      digits = 5;
+    } else {
+      final rawDigits = params['digits'];
+      if (rawDigits == null || rawDigits.trim().isEmpty) {
+        digits = 6;
+      } else {
+        digits = switch (int.tryParse(rawDigits)) {
+          6 => 6,
+          8 => 8,
+          _ => throw const FormatException('不支持的验证码位数'),
+        };
+      }
+    }
+
+    final int period;
+    if (type == OtpType.steam) {
+      period = 30;
+    } else {
+      final rawPeriod = params['period'];
+      if (rawPeriod == null || rawPeriod.trim().isEmpty) {
+        period = 30;
+      } else {
+        final parsed = int.tryParse(rawPeriod);
+        if (parsed == null || parsed < 1 || parsed > 300) {
+          throw const FormatException('不支持的 OTP 周期');
+        }
+        period = parsed;
+      }
+    }
+
+    var counter = 0;
+    if (type == OtpType.hotp) {
+      final rawCounter = params['counter'];
+      if (rawCounter != null && rawCounter.trim().isNotEmpty) {
+        final parsed = int.tryParse(rawCounter);
+        if (parsed == null || parsed < 0 || parsed > 0x7fffffffffffffff) {
+          throw const FormatException('不支持的 HOTP 计数器');
+        }
+        counter = parsed;
+      }
+    }
+
+    return OtpauthPayload(
+      type: type,
+      secret: secret,
+      issuer: issuer,
+      account: account,
+      algorithm: algorithm,
+      digits: digits,
+      period: period,
+      counter: counter,
+    );
+  } on FormatException {
+    return null;
+  }
 }
 
 /// 生成 otpauth URI（导出/分享用）。

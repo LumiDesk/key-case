@@ -48,6 +48,22 @@ void main() {
         isEmpty,
       );
     });
+
+    test('长度超过 256 也能生成且不会卡死', () {
+      final generated = generatePassword(
+        const PasswordGeneratorOptions(
+          length: 257,
+          uppercase: false,
+          digits: false,
+          symbols: false,
+        ),
+      );
+      expect(generated.length, 257);
+      expect(RegExp(r'^[a-z]+$').hasMatch(generated), isTrue);
+      for (var i = 0; i < 200; i++) {
+        expect(randomInt(257), inInclusiveRange(0, 256));
+      }
+    });
   });
 
   group('otpauth 生成与解析往返', () {

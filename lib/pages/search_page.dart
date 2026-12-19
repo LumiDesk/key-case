@@ -45,7 +45,6 @@ class _SearchPageState extends State<SearchPage> {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: KcPage(
           child: Column(
             children: <Widget>[

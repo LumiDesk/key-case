@@ -92,4 +92,13 @@ void main() {
     expect(packs.search('').length, packs.allIcons.length);
     expect(packs.search('zzzz-not-a-brand'), isEmpty);
   });
+
+  test('内置图标 ref 全局唯一，未匹配标题可以重复查询', () {
+    final packs = IconPacks.instance;
+    final refs = packs.allIcons.map((icon) => icon.ref).toList();
+    expect(refs.toSet().length, refs.length);
+    expect(packs.resolve(_login(title: 'zzzz-not-a-brand')), isNull);
+    expect(packs.resolve(_login(title: 'zzzz-not-a-brand')), isNull);
+    expect(packs.resolve(_login(title: 'Mail')), isNotNull);
+  });
 }

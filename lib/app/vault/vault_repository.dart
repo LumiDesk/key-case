@@ -64,33 +64,39 @@ class VaultRepository {
     required String password,
     required VaultData data,
   }) async {
+    final epoch = _epoch;
     final kdfParams = _kdfParams;
-    final created = await Isolate.run(
-      () => VaultContainer.create(
-        password: password,
-        data: data,
-        kdfParams: kdfParams,
-      ),
-    );
-    await _writeAtomic(created.bytes);
-    _epoch++;
-    _session?.close();
-    _session = created.session;
+    final created = await _createVaultInBackground(password, data, kdfParams);
+    try {
+      await _serialize(() async {
+        if (epoch != _epoch) throw _lockedError;
+        await _writeAtomic(created.bytes, stillValid: () => epoch == _epoch);
+        _epoch++;
+        _session?.close();
+        _session = created.session;
+      });
+    } catch (_) {
+      created.session.close();
+      rethrow;
+    }
     return created.session;
   }
 
   Future<UnlockedVault> unlock(String password) async {
     final epoch = _epoch;
     final bytes = await (await _vaultFile()).readAsBytes();
-    final unlocked = await Isolate.run(
-      () => VaultContainer.unlock(password: password, bytes: bytes),
-    );
-    if (epoch != _epoch) {
+    final unlocked = await _unlockBytesInBackground(bytes, password);
+    try {
+      await _serialize(() async {
+        if (epoch != _epoch) throw _lockedError;
+        _epoch++;
+        _session?.close();
+        _session = unlocked;
+      });
+    } catch (_) {
       unlocked.close();
-      throw _lockedError;
+      rethrow;
     }
-    _session?.close();
-    _session = unlocked;
     await _deletePreImportQuietly();
     return unlocked;
   }
@@ -99,15 +105,18 @@ class VaultRepository {
   Future<UnlockedVault> unlockWithVaultKey(Uint8List vaultKey) async {
     final epoch = _epoch;
     final bytes = await (await _vaultFile()).readAsBytes();
-    final unlocked = await Isolate.run(
-      () => VaultContainer.unlockWithVaultKey(bytes: bytes, vaultKey: vaultKey),
-    );
-    if (epoch != _epoch) {
+    final unlocked = await _unlockWithVaultKeyInBackground(bytes, vaultKey);
+    try {
+      await _serialize(() async {
+        if (epoch != _epoch) throw _lockedError;
+        _epoch++;
+        _session?.close();
+        _session = unlocked;
+      });
+    } catch (_) {
       unlocked.close();
-      throw _lockedError;
+      rethrow;
     }
-    _session?.close();
-    _session = unlocked;
     await _deletePreImportQuietly();
     return unlocked;
   }
@@ -138,12 +147,15 @@ class VaultRepository {
         vaultKey: Uint8List.fromList(current.vaultKey),
         data: data,
       );
-      final bytes = await sealSession(sealing);
-      if (epoch != _epoch) throw _lockedError;
-      await _writeAtomic(bytes);
-      if (epoch != _epoch) throw _lockedError;
-      _session = next;
-      return bytes;
+      try {
+        final bytes = await sealSession(sealing);
+        if (epoch != _epoch) throw _lockedError;
+        await _writeAtomic(bytes, stillValid: () => epoch == _epoch);
+        _session = next;
+        return bytes;
+      } finally {
+        sealing.close();
+      }
     });
   }
 
@@ -170,17 +182,20 @@ class VaultRepository {
       newPassword,
       _kdfParams,
     );
-    if (epoch != _epoch) {
+    try {
+      await _serialize(() async {
+        if (epoch != _epoch || !identical(_session, current)) {
+          throw _lockedError;
+        }
+        await _writeAtomic(rotated.bytes, stillValid: () => epoch == _epoch);
+        _epoch++;
+        current.close();
+        _session = rotated.session;
+      });
+    } catch (_) {
       rotated.session.close();
-      throw _lockedError;
+      rethrow;
     }
-    await _serialize(() async {
-      if (epoch != _epoch) throw _lockedError;
-      await _writeAtomic(rotated.bytes);
-      if (epoch != _epoch) throw _lockedError;
-      current.close();
-      _session = rotated.session;
-    });
     return rotated.bytes;
   }
 
@@ -191,21 +206,22 @@ class VaultRepository {
   }) async {
     final epoch = _epoch;
     final unlocked = await _unlockBytesInBackground(bytes, password);
-    if (epoch != _epoch) {
+    try {
+      await _serialize(() async {
+        if (epoch != _epoch) throw _lockedError;
+        final file = await _vaultFile();
+        if (await file.exists()) {
+          await file.copy(p.join((await _directory()).path, preImportFileName));
+        }
+        await _writeAtomic(bytes, stillValid: () => epoch == _epoch);
+        _epoch++;
+        _session?.close();
+        _session = unlocked;
+      });
+    } catch (_) {
       unlocked.close();
-      throw _lockedError;
+      rethrow;
     }
-    final file = await _vaultFile();
-    if (await file.exists()) {
-      await file.copy(p.join((await _directory()).path, preImportFileName));
-    }
-    await _serialize(() async {
-      if (epoch != _epoch) throw _lockedError;
-      await _writeAtomic(bytes);
-      if (epoch != _epoch) throw _lockedError;
-      _session?.close();
-      _session = unlocked;
-    });
     return unlocked;
   }
 
@@ -240,14 +256,30 @@ class VaultRepository {
       if (await vault.exists()) await vault.delete();
       final preImport = File(p.join(directory.path, preImportFileName));
       if (await preImport.exists()) await preImport.delete();
+      final temp = File('${p.join(directory.path, fileName)}.tmp');
+      if (await temp.exists()) await temp.delete();
     });
   }
 
-  Future<void> _writeAtomic(Uint8List bytes) async {
+  Future<void> _writeAtomic(
+    Uint8List bytes, {
+    required bool Function() stillValid,
+  }) async {
     final file = await _vaultFile();
     final temp = File('${file.path}.tmp');
-    await temp.writeAsBytes(bytes, flush: true);
-    await temp.rename(file.path);
+    try {
+      await temp.writeAsBytes(bytes, flush: true);
+      if (!stillValid()) throw _lockedError;
+      // 检查与替换之间不能有 await，否则锁定可在两者之间发生。
+      temp.renameSync(file.path);
+    } catch (_) {
+      try {
+        if (await temp.exists()) await temp.delete();
+      } catch (cleanupError) {
+        AppLogger.warn('delete temp vault failed: $cleanupError');
+      }
+      rethrow;
+    }
   }
 
   Future<T> _serialize<T>(Future<T> Function() action) {
@@ -264,6 +296,29 @@ Future<UnlockedVault> _unlockBytesInBackground(
 ) {
   return Isolate.run(
     () => VaultContainer.unlock(password: password, bytes: bytes),
+  );
+}
+
+Future<CreatedVault> _createVaultInBackground(
+  String password,
+  VaultData data,
+  KdfParams kdfParams,
+) {
+  return Isolate.run(
+    () => VaultContainer.create(
+      password: password,
+      data: data,
+      kdfParams: kdfParams,
+    ),
+  );
+}
+
+Future<UnlockedVault> _unlockWithVaultKeyInBackground(
+  Uint8List bytes,
+  Uint8List vaultKey,
+) {
+  return Isolate.run(
+    () => VaultContainer.unlockWithVaultKey(bytes: bytes, vaultKey: vaultKey),
   );
 }
 

@@ -8,6 +8,16 @@ import '../app/feedback.dart';
 import '../app/keycase_scope.dart';
 import '../l10n/app_localizations.dart';
 
+Timer? _clipboardClearTimer;
+int _clipboardCopyGeneration = 0;
+
+/// 关闭剪贴板自动清除或发生新的复制时，取消旧计时器。
+void cancelPendingClipboardClear() {
+  _clipboardCopyGeneration++;
+  _clipboardClearTimer?.cancel();
+  _clipboardClearTimer = null;
+}
+
 /// 弹层统一入口。
 ///
 /// 页面不得裸写 `showModalBottomSheet`：圆角、拖拽把手、安全区与最大高度必须
@@ -99,6 +109,7 @@ Future<bool> showKcConfirm({
             style: destructive
                 ? FilledButton.styleFrom(
                     backgroundColor: kcSemantic(context, kcDanger),
+                    foregroundColor: kcOnColor(kcSemantic(context, kcDanger)),
                   )
                 : null,
             onPressed: () => Navigator.of(dialogContext).pop(true),
@@ -227,21 +238,31 @@ Future<void> copyToClipboard(
       KeyCaseScope.maybeRead(context)?.preferences.clipboardAutoClear ?? true;
   await Clipboard.setData(ClipboardData(text: value));
   if (autoClear && value.isNotEmpty && clearAfter > Duration.zero) {
-    unawaited(_clearClipboardLater(value, clearAfter));
+    final generation = ++_clipboardCopyGeneration;
+    _clipboardClearTimer?.cancel();
+    _clipboardClearTimer = Timer(clearAfter, () {
+      unawaited(_clearClipboardIfCurrent(value, generation));
+    });
+  } else {
+    cancelPendingClipboardClear();
   }
   if (!context.mounted || !feedback) return;
   final messenger = KcFeedbackScope.maybeOf(context);
   messenger?.show(AppLocalizations.of(context).copied);
 }
 
-Future<void> _clearClipboardLater(String value, Duration delay) async {
-  await Future<void>.delayed(delay);
+Future<void> _clearClipboardIfCurrent(String value, int generation) async {
+  if (generation != _clipboardCopyGeneration) return;
   try {
     final current = await Clipboard.getData(Clipboard.kTextPlain);
-    if (current?.text == value) {
+    if (generation == _clipboardCopyGeneration && current?.text == value) {
       await Clipboard.setData(const ClipboardData(text: ''));
     }
   } catch (_) {
     // 后台读取剪贴板可能被系统拒绝；此时宁可不覆盖，也不误清用户内容。
+  } finally {
+    if (generation == _clipboardCopyGeneration) {
+      _clipboardClearTimer = null;
+    }
   }
 }

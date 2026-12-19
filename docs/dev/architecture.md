@@ -19,7 +19,7 @@ KeyCase 只交付 Android，权威数据是应用私有目录里的单个加密�
 | 状态 | `keycase_controller.dart` + `keycase_controller_ops.dart`（extension）、`keycase_state.dart`、`keycase_scope.dart`；Controller 内串行写队列 |
 | 偏好 | `lib/app/data/preferences_store.dart`（SharedPreferences 单键 JSON） |
 | 安全审计 | `lib/app/security/security_audit.dart` |
-| 原生能力 | `lib/app/platform/native_bridge.dart` ↔ `android/.../MainActivity.kt` + `VaultKeyStore.kt`（FLAG_SECURE、Keystore、SAF 目录与导出文档） |
+| 原生能力 | `lib/app/platform/native_bridge.dart` ↔ `android/.../MainActivity.kt` + `VaultKeyStore.kt`（FLAG_SECURE、Keystore、SAF 目录、流式导入与导出文档） |
 | 生物识别 | `lib/app/platform/biometric_auth.dart`（local_auth） |
 | 图标 | `lib/app/icons/`（`icon_packs.dart` 多包注册表、SVG 文本缓存、品牌匹配、许可证登记） |
 | 更新检查 | `lib/app/update/update_checker.dart` |
@@ -35,11 +35,14 @@ KeyCase 只交付 Android，权威数据是应用私有目录里的单个加密�
 2. 解锁：`VaultRepository.unlock` 在 isolate 里跑 Argon2id + AES-GCM，返回 `UnlockedVault`
    （header + vault key + `VaultData`）。
 3. 修改：页面调用 Controller 的写方法 → 操作队列串行执行 → 基于执行时的最新 `VaultData`
-   构造新状态 → `VaultRepository.save`（会话 epoch 校验、临时文件 + rename）→ 更新内存状态
-   → 可选自动快照（仅内容型修改）。
+   构造新状态 → `VaultRepository.save`（会话 epoch 校验、临时文件写完后在无 await 的提交点
+   复核 epoch 并 rename）→ 更新内存状态 → 可选自动快照（内容型修改与 HOTP 计数递增）。
 4. 锁定：Repository 递增 epoch、清零 vault key；Controller 清空内存数据，并用全屏解锁路由
    盖住当前页面；在途写操作发现 epoch 变化后丢弃，不会复活会话。解锁后回到锁定前的页面。
    后台/超时由 `handleAppPaused` / `handleAppResumed` 驱动。
+5. 换会话：解锁、恢复备份和改密都在 Repository 串行提交点复核并递增 epoch；Controller 也维护
+   会话代数，跨 `await` 的收尾发现代数变化就丢弃。页面只能移除自己的路由，不能在锁屏
+   路由位于栈顶时调用顶层 `pop/push`。系统选择器通过 `runExternalActivity` 成对登记。
 
 ## 分层边界
 

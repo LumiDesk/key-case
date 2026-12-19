@@ -144,40 +144,69 @@ class AppPreferences {
 
   factory AppPreferences.fromJson(Map<String, Object?> json) {
     return AppPreferences(
-      themeMode: ThemeModePreference.values.firstWhere(
-        (value) => value.name == json['themeMode'],
-        orElse: () => ThemeModePreference.system,
+      themeMode: _enumValue(
+        ThemeModePreference.values,
+        json['themeMode'],
+        ThemeModePreference.system,
       ),
-      fontPreference: AppFontPreference.values.firstWhere(
-        (value) => value.name == json['fontPreference'],
-        orElse: () => AppFontPreference.bundled,
+      fontPreference: _enumValue(
+        AppFontPreference.values,
+        json['fontPreference'],
+        AppFontPreference.bundled,
       ),
-      colorMode: ThemeColorMode.values.firstWhere(
-        (value) => value.name == json['colorMode'],
-        orElse: () => ThemeColorMode.preset,
+      colorMode: _enumValue(
+        ThemeColorMode.values,
+        json['colorMode'],
+        ThemeColorMode.preset,
       ),
-      presetIndex: (json['presetIndex'] as num?)?.toInt() ?? 0,
+      presetIndex: _intValue(json['presetIndex'], 0),
       customColorValue:
-          (json['customColorValue'] as num?)?.toInt() ?? 0xFF2563EB,
-      showTokenCodes: json['showTokenCodes'] as bool? ?? true,
-      showNextToken: json['showNextToken'] as bool? ?? false,
-      secureScreen: json['secureScreen'] as bool? ?? true,
-      clipboardAutoClear: json['clipboardAutoClear'] as bool? ?? true,
-      autoLockSeconds: (json['autoLockSeconds'] as num?)?.toInt() ?? 0,
-      codeGrouping: CodeGrouping.values.firstWhere(
-        (value) => value.name == json['codeGrouping'],
-        orElse: () => CodeGrouping.auto,
+          _intValue(json['customColorValue'], 0xFF2563EB) & 0xFFFFFFFF,
+      showTokenCodes: _boolValue(json['showTokenCodes'], true),
+      showNextToken: _boolValue(json['showNextToken'], false),
+      secureScreen: _boolValue(json['secureScreen'], true),
+      clipboardAutoClear: _boolValue(json['clipboardAutoClear'], true),
+      autoLockSeconds: _autoLockValue(json['autoLockSeconds']),
+      codeGrouping: _enumValue(
+        CodeGrouping.values,
+        json['codeGrouping'],
+        CodeGrouping.auto,
       ),
-      codeAnimation: CodeAnimation.values.firstWhere(
-        (value) => value.name == json['codeAnimation'],
-        orElse: () => CodeAnimation.dust,
+      codeAnimation: _enumValue(
+        CodeAnimation.values,
+        json['codeAnimation'],
+        CodeAnimation.dust,
       ),
-      languageCode: json['languageCode'] as String? ?? '',
-      biometricEnabled: json['biometricEnabled'] as bool? ?? false,
-      autoSnapshot: json['autoSnapshot'] as bool? ?? false,
-      backupTreeUri: json['backupTreeUri'] as String? ?? '',
-      backupFolderName: json['backupFolderName'] as String? ?? '',
-      lastBackupAt: (json['lastBackupAt'] as num?)?.toInt() ?? 0,
+      languageCode: _stringValue(json['languageCode'], ''),
+      biometricEnabled: _boolValue(json['biometricEnabled'], false),
+      autoSnapshot: _boolValue(json['autoSnapshot'], false),
+      backupTreeUri: _stringValue(json['backupTreeUri'], ''),
+      backupFolderName: _stringValue(json['backupFolderName'], ''),
+      lastBackupAt: _intValue(json['lastBackupAt'], 0),
     );
   }
+}
+
+T _enumValue<T extends Enum>(List<T> values, Object? raw, T fallback) {
+  if (raw is String) {
+    for (final value in values) {
+      if (value.name == raw) return value;
+    }
+  }
+  return fallback;
+}
+
+int _intValue(Object? raw, int fallback) => raw is num ? raw.toInt() : fallback;
+
+bool _boolValue(Object? raw, bool fallback) => raw is bool ? raw : fallback;
+
+String _stringValue(Object? raw, String fallback) =>
+    raw is String ? raw : fallback;
+
+int _autoLockValue(Object? raw) {
+  final value = raw is num ? raw.toInt() : null;
+  if (value != null && const <int>{-1, 0, 30, 60, 300}.contains(value)) {
+    return value;
+  }
+  return 0;
 }

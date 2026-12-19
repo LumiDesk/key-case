@@ -6,9 +6,9 @@ part of 'keycase_controller.dart';
 /// 但同一 library 的 extension 可以访问私有成员，体积与职责都保持清晰。
 extension KeyCaseControllerOps on KeyCaseController {
   /// 新增或更新条目。标题/时间戳由这里统一维护，UI 不用关心。
-  Future<void> saveItem(VaultItem item) => _enqueue(() async {
+  Future<bool> saveItem(VaultItem item) => _enqueue(() async {
     final data = _state.data;
-    if (data == null) return;
+    if (data == null) return false;
     final now = DateTime.now().toUtc();
     final isNew = !data.items.any((existing) => existing.id == item.id);
     final next = item.copyWith(
@@ -20,7 +20,7 @@ extension KeyCaseControllerOps on KeyCaseController {
         : data.items
               .map((existing) => existing.id == next.id ? next : existing)
               .toList();
-    await _persist(
+    return _persist(
       data.copyWith(items: items),
       notice: KeyCaseNotice.itemSaved,
       snapshot: true,
@@ -28,9 +28,9 @@ extension KeyCaseControllerOps on KeyCaseController {
   });
 
   /// 软删除：进回收站，可恢复。
-  Future<void> deleteItem(String itemId) => _enqueue(() async {
+  Future<bool> deleteItem(String itemId) => _enqueue(() async {
     final data = _state.data;
-    if (data == null) return;
+    if (data == null) return false;
     final now = DateTime.now().toUtc();
     final items = data.items
         .map(
@@ -39,7 +39,7 @@ extension KeyCaseControllerOps on KeyCaseController {
               : item,
         )
         .toList();
-    await _persist(
+    return _persist(
       data.copyWith(items: items),
       notice: KeyCaseNotice.itemDeleted,
       snapshot: true,
@@ -125,7 +125,7 @@ extension KeyCaseControllerOps on KeyCaseController {
     final items = data.items
         .map((existing) => existing.id == itemId ? updated : existing)
         .toList();
-    await _persist(data.copyWith(items: items));
+    await _persist(data.copyWith(items: items), snapshot: true);
   });
 
   Future<bool> changeMasterPassword({
@@ -143,20 +143,37 @@ extension KeyCaseControllerOps on KeyCaseController {
     }
     return _enqueue(() async {
       final base = _state.data;
+      final generation = _sessionGeneration;
       _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
       try {
         await _vault.changePassword(
           currentPassword: currentPassword,
           newPassword: newPassword,
         );
-        if (!_state.isUnlocked || !identical(_state.data, base)) return false;
+        // 轮换了 vault key：旧 Keystore 包裹失效，用户需要重新登记指纹。
+        await _native.clearVaultKey();
+        if (!_state.isUnlocked ||
+            !identical(_state.data, base) ||
+            generation != _sessionGeneration) {
+          return false;
+        }
         _emit(
-          _state.copyWith(busy: false, notice: KeyCaseNotice.passwordChanged),
+          _state.copyWith(
+            busy: false,
+            biometricEnrolled: false,
+            clearError: true,
+            notice: KeyCaseNotice.passwordChanged,
+          ),
+        );
+        await _updatePreferencesWith(
+          (preferences) => preferences.copyWith(biometricEnabled: false),
         );
         return true;
       } on VaultFormatException catch (error) {
+        if (generation != _sessionGeneration) return false;
         _fail(_mapVaultError(error));
       } catch (error) {
+        if (generation != _sessionGeneration) return false;
         AppLogger.error('change password failed', error);
         _fail(KeyCaseError.saveFailed);
       }
@@ -168,10 +185,11 @@ extension KeyCaseControllerOps on KeyCaseController {
   Future<bool> exportBackup() async {
     if (!_state.isUnlocked) return false;
     _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
-    beginExternalActivity();
     try {
       final bytes = await _vault.readBytes();
-      final path = await _backups.exportToUser(bytes);
+      final path = await runExternalActivity(
+        () => _backups.exportToUser(bytes),
+      );
       _emit(
         _state.copyWith(
           busy: false,
@@ -189,9 +207,10 @@ extension KeyCaseControllerOps on KeyCaseController {
 
   /// 让用户挑一个备份文件；取消返回 null，读不出来时给出错误码。
   Future<Uint8List?> pickBackupFile({required String label}) async {
-    beginExternalActivity();
     try {
-      return await _backups.pickImportFile(label: label);
+      return await runExternalActivity(
+        () => _backups.pickImportFile(label: label),
+      );
     } catch (error) {
       AppLogger.error('pick backup failed', error);
       _fail(KeyCaseError.backupUnreadable);
@@ -207,6 +226,7 @@ extension KeyCaseControllerOps on KeyCaseController {
     required String password,
   }) {
     return _enqueue(() async {
+      final generation = _sessionGeneration;
       _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
       try {
         final session = await _vault.replaceWithBackup(
@@ -215,24 +235,32 @@ extension KeyCaseControllerOps on KeyCaseController {
         );
         // 新库的 vaultId 与旧包裹密钥不匹配，主动解除登记。
         await _native.clearVaultKey();
-        if (_preferences.biometricEnabled) {
-          await updatePreferences(
-            _preferences.copyWith(biometricEnabled: false),
-          );
+        if (generation != _sessionGeneration ||
+            !identical(_vault.session, session)) {
+          return false;
         }
+        _sessionGeneration++;
         _emit(
           _state.copyWith(
             status: VaultStatus.unlocked,
             data: session.data,
             busy: false,
+            biometricEnrolled: false,
+            clearError: true,
             notice: KeyCaseNotice.backupImported,
           ),
         );
+        await _updatePreferencesWith(
+          (preferences) => preferences.copyWith(biometricEnabled: false),
+        );
         return true;
       } on VaultFormatException catch (error) {
+        if (generation != _sessionGeneration) return false;
         _fail(
           error.code == VaultErrorCode.wrongPassword
               ? KeyCaseError.backupWrongPassword
+              : error.code == VaultErrorCode.newerVersion
+              ? KeyCaseError.vaultNewer
               : KeyCaseError.backupFailed,
         );
       } catch (error) {
@@ -247,26 +275,31 @@ extension KeyCaseControllerOps on KeyCaseController {
   Future<void> deleteVault() => _enqueue(() async {
     try {
       await _vault.deleteAll();
-      await _native.clearVaultKey();
-      await updatePreferences(_preferences.copyWith(biometricEnabled: false));
-      _emit(const KeyCaseState(status: VaultStatus.missing));
     } catch (error) {
       AppLogger.error('delete vault failed', error);
       _fail(KeyCaseError.deleteFailed);
+      return;
     }
+    _sessionGeneration++;
+    await _native.clearVaultKey();
+    _emit(const KeyCaseState(status: VaultStatus.missing));
+    await _updatePreferencesWith(
+      (preferences) => preferences.copyWith(biometricEnabled: false),
+    );
   });
 
-  Future<void> _persist(
+  Future<bool> _persist(
     VaultData next, {
     KeyCaseNotice? notice,
     bool snapshot = false,
   }) async {
     final base = _state.data;
+    if (base == null) return false;
     _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
     try {
       final bytes = await _vault.save(next);
       // 保存期间可能锁定/解锁过；基于旧数据的写入不能覆盖新会话。
-      if (!_state.isUnlocked || !identical(_state.data, base)) return;
+      if (!_state.isUnlocked || !identical(_state.data, base)) return false;
       _emit(
         _state.copyWith(
           data: next,
@@ -278,12 +311,14 @@ extension KeyCaseControllerOps on KeyCaseController {
       if (snapshot) {
         await _snapshotBytesQuietly(bytes);
       }
+      return true;
     } on VaultFormatException catch (error) {
       _fail(_mapVaultError(error));
     } catch (error) {
       AppLogger.error('persist failed', error);
       _fail(KeyCaseError.saveFailed);
     }
+    return false;
   }
 }
 
@@ -291,11 +326,12 @@ extension KeyCaseControllerOps on KeyCaseController {
 extension KeyCaseImportOps on KeyCaseController {
   /// 选一个 Aegis 导出文件（.json）；取消返回 null。
   Future<Uint8List?> pickAegisFile({required String label}) async {
-    beginExternalActivity();
     try {
-      return await _backups.pickDocument(
-        label: label,
-        extensions: const <String>['json', 'txt'],
+      return await runExternalActivity(
+        () => _backups.pickDocument(
+          label: label,
+          extensions: const <String>['json', 'txt'],
+        ),
       );
     } catch (error) {
       AppLogger.error('pick aegis file failed', error);

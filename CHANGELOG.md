@@ -4,6 +4,29 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+### Added
+
+- Imported backups and Aegis exports are read through a bounded native document stream; selected files are no longer copied into the app cache.
+
+### Changed
+
+- Update checks and project links now use the renamed `LumiDesk/keycase` repository.
+- Changing the master password now rotates the vault key and re-encrypts the vault; biometric unlock is disabled until it is enrolled again with the new password.
+- Token lists keep recent and favourites-first sort orders across the whole list instead of regrouping by initial.
+- Primary colours, destructive confirmations, secondary text, and letter avatars now meet readable contrast targets in both themes; several icon-only controls and verification-code actions have clearer accessibility labels.
+
+### Fixed
+
+- Locking during a save, delete, image pick, scan, or password change can no longer dismiss the lock screen or expose an old page; revealed passwords and codes hide again after unlock.
+- Failed or stale saves keep the editor open, and double-tapping Save no longer creates duplicate entries.
+- Aegis imports reject invalid Base32 secrets, report unsupported scrypt parameters separately, and no longer import when the password prompt is cancelled.
+- Backup snapshots use a temporary document before their final name, protect the newly written snapshot from rotation, and report cleanup or persistent-folder permission failures instead of claiming success.
+- Session switches, preference writes, clipboard timers, and token reveal state remain consistent across concurrent actions and locks.
+- Verification-code timing aligns to whole-second boundaries, and invalid otpauth fields, unsupported Steam combinations, truncated Base32 keys, and oversized password-generator lengths are rejected safely.
+- Scan errors no longer leave the scanner stuck; the camera can resume after unlocking, and permission errors offer retry and system settings actions.
+- Invalid preferences fall back to defaults without skipping screenshot protection, and preference save failures are reported.
+- Release builds contain only arm64 native libraries, and the release workflow validates tag/version metadata before publishing.
+
 ## [1.2.3] - 2026-12-15
 
 ### Changed
