@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:solid_dialog/solid_dialog.dart';
@@ -48,6 +49,37 @@ Future<T?> showKcSheet<T>({
         child: builder(sheetContext),
       );
     },
+  );
+}
+
+/// 阻塞加载框的本地化封装；任务完成或抛错后按路由身份关闭。
+Future<T> runWithKcLoadingDialog<T>({
+  required BuildContext context,
+  required String message,
+  required Future<T> Function() task,
+}) {
+  return runWithSolidLoadingDialog<T>(
+    context: context,
+    message: message,
+    task: task,
+  );
+}
+
+/// 可取消的阻塞进度框；取消只触发 [onCancel]，任务自行收尾后对话框关闭。
+Future<T> runWithKcProgressDialog<T>({
+  required BuildContext context,
+  required String title,
+  required ValueListenable<SolidDialogProgress?> progress,
+  required Future<T> Function() task,
+  VoidCallback? onCancel,
+}) {
+  return runWithSolidProgressDialog<T>(
+    context: context,
+    title: title,
+    progress: progress,
+    task: task,
+    onCancel: onCancel,
+    cancelLabel: AppLocalizations.of(context).actionCancel,
   );
 }
 

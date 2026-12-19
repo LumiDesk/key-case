@@ -38,6 +38,7 @@
 | `KcCard` | 内容卡片：16 圆角、细描边、默认内边距 14×12、可选 `onTap` |
 | `KcHeader` | 根页面头：标题 + 副标题 + 右侧动作，固定 56dp |
 | `KcSubHeader` | 二级页头：返回按钮 + 标题 + 动作 |
+| `KcSettingsSubpage` | 设置二级页骨架：`KcSubHeader` + 可滚动设置内容（统一 Scaffold/SafeArea/KcPage） |
 | `KcSectionLabel` | 卡片外的分组标签 |
 | `KcEmptyState` | 空态：圆形图标 + 标题 + 说明 + 可选主操作 |
 
@@ -80,6 +81,8 @@
 | `showKcConfirm` | 基于 `SolidDialog` 的二次确认；`destructive: true` 用于危险操作 |
 | `showKcTextInput` | 基于 `SolidDialog` 的单行/多行文本输入；支持隐藏字符，返回原始文本，取消返回 `null` |
 | `showKcInfo` | 基于 `SolidDialog` 的信息框（隐私/说明），传入应用本地化关闭文案 |
+| `runWithKcLoadingDialog<T>` | 不可取消的阻塞加载框，按路由身份关闭，返回任务结果 |
+| `runWithKcProgressDialog<T>` | 可取消的阻塞进度框；取消只调用 `onCancel`，任务收尾后按路由身份关闭 |
 | `copyToClipboard` | 复制 + 轻反馈；默认 60 秒后清除仍匹配的内容 |
 
 排序、设置项、令牌参数等 2–8 项静态单选直接使用 `KcMenuRow<T>`；视觉令牌在
@@ -99,6 +102,10 @@
 | `KcIconGrid` | `lib/app/common_widgets_display.dart` | 图标网格：图标 + 名称 + 风格标签；选择器与图标库共用，`keyPrefix` 决定格子 key |
 | `KcFeedbackHost` | `lib/app/feedback.dart` | 根级轻反馈宿主 |
 
+WebDAV 相关页面：`WebDavSettingsPage`（`lib/pages/webdav_settings_page.dart`）、
+`WebDavRestorePage`（`webdav_restore_page.dart`，支持 `transient` 认证页临时连接）、
+`showWebDavConfigDialog`（`webdav_config_dialog.dart`，测试通过才可保存，密码不回填）。
+
 ## 6. 纯函数
 
 | 函数 | 位置 | 说明 |
@@ -112,6 +119,8 @@
 | `normalizeUrl` / `displayUrl` | `lib/app/util/url_tools.dart` | 网址校验 |
 | `generatePassword` | `lib/app/util/password_generator.dart` | 随机密码 |
 | `formatDateTime` / `formatDate` / `formatRelative` | `lib/app/util/date_format.dart` | 日期与相对时间格式化，全部走 l10n |
+| `WebDavEndpoint.normalize` / `isPrivateOrLocalHost` | `lib/app/webdav/webdav_models.dart` | 集合 URL 规范化、私网 HTTP 主机判定与传输策略 |
+| `parseWebDavPropfind` / `webDavBackupsToPrune` | `webdav_client.dart` / `webdav_models.dart` | DAV multistatus 解析、按 scope/时间选择待清理自动备份 |
 | `normalizeIconKey` | `lib/app/icons/icon_packs.dart` | 图标匹配规范化（小写 + 去非字母数字） |
 | `kcCodeEffectOf` | `lib/app/common_widgets_display.dart` | 把偏好里的 `CodeAnimation` 映射成 `KcCodeEffect` |
 | `compareVersions` | `lib/app/update/update_checker.dart` | 语义化版本比较 |

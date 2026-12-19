@@ -146,7 +146,7 @@ extension KeyCaseControllerOps on KeyCaseController {
       final generation = _sessionGeneration;
       _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
       try {
-        await _vault.changePassword(
+        final sealed = await _vault.changePassword(
           currentPassword: currentPassword,
           newPassword: newPassword,
         );
@@ -168,6 +168,9 @@ extension KeyCaseControllerOps on KeyCaseController {
         await _updatePreferencesWith(
           (preferences) => preferences.copyWith(biometricEnabled: false),
         );
+        if (_state.isUnlocked && generation == _sessionGeneration) {
+          await _noteVaultChangedForWebDav(sealed);
+        }
         return true;
       } on VaultFormatException catch (error) {
         if (generation != _sessionGeneration) return false;
@@ -253,6 +256,10 @@ extension KeyCaseControllerOps on KeyCaseController {
         await _updatePreferencesWith(
           (preferences) => preferences.copyWith(biometricEnabled: false),
         );
+        if (_state.isUnlocked) {
+          _vaultRevision++;
+          await _afterVaultSessionEstablished();
+        }
         return true;
       } on VaultFormatException catch (error) {
         if (generation != _sessionGeneration) return false;
@@ -280,12 +287,25 @@ extension KeyCaseControllerOps on KeyCaseController {
       _fail(KeyCaseError.deleteFailed);
       return;
     }
+    final webdavCleared = await _clearWebDavStateForDeletion();
     _sessionGeneration++;
     await _native.clearVaultKey();
     _emit(const KeyCaseState(status: VaultStatus.missing));
     await _updatePreferencesWith(
-      (preferences) => preferences.copyWith(biometricEnabled: false),
+      (preferences) => preferences.copyWith(
+        biometricEnabled: false,
+        webdavConfigured: false,
+        webdavAutoUpload: false,
+        webdavPending: false,
+        webdavBackupScope: '',
+        webdavScopeVaultId: '',
+        webdavLastBackupAt: 0,
+        webdavLastError: '',
+      ),
     );
+    if (!webdavCleared) {
+      _fail(KeyCaseError.webdavFailed);
+    }
   });
 
   Future<bool> _persist(
@@ -311,6 +331,7 @@ extension KeyCaseControllerOps on KeyCaseController {
       if (snapshot) {
         await _snapshotBytesQuietly(bytes);
       }
+      await _noteVaultChangedForWebDav(bytes);
       return true;
     } on VaultFormatException catch (error) {
       _fail(_mapVaultError(error));
@@ -368,6 +389,7 @@ extension KeyCaseImportOps on KeyCaseController {
           ),
         );
         await _snapshotBytesQuietly(sealed);
+        await _noteVaultChangedForWebDav(sealed);
         return true;
       } on AegisImportException catch (error) {
         _fail(_mapAegisError(error));
@@ -407,6 +429,7 @@ extension KeyCaseImportOps on KeyCaseController {
           ),
         );
         await _snapshotBytesQuietly(sealed);
+        await _noteVaultChangedForWebDav(sealed);
         return true;
       } on GoogleMigrationException catch (error) {
         AppLogger.warn('google migration invalid: $error');

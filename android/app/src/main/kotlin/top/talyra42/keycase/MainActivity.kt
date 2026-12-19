@@ -151,6 +151,23 @@ class MainActivity : FlutterFragmentActivity() {
                         }
                     }
 
+                    "storeWebDavCredentials" -> {
+                        val payload = call.argument<String>("payload")
+                        if (payload == null) {
+                            result.error("bad_arguments", "payload required", null)
+                        } else {
+                            result.success(WebDavCredentialStore.store(this, payload))
+                        }
+                    }
+
+                    "readWebDavCredentials" -> {
+                        result.success(WebDavCredentialStore.read(this))
+                    }
+
+                    "clearWebDavCredentials" -> {
+                        result.success(WebDavCredentialStore.clear(this))
+                    }
+
                     else -> result.notImplemented()
                 }
             }

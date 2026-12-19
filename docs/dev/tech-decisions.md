@@ -36,6 +36,32 @@
   1 分钟最多一次；轮转只处理 `keycase-*.kcbak`，按修改时间由新到旧排列并始终保留本次文件。
   快照先写不参与轮转的临时文档，完整写入后再改为正式名；主动导出通过原生
   `ACTION_CREATE_DOCUMENT` 选择目标 URI 后直接写入。
+- **WebDAV 是可选的第二个备份目标，不是同步。** 用户填写已有集合 URL、账号与应用密码，应用
+  只操作其下 `KeyCase/`。手动和自动上传都是同一 `.kcbak` 容器字节；不写临时文件，下载也有界
+  留在内存。自动上传仅在应用运行且解锁时执行：保存后把密文字节与 revision 交给单 worker
+  协调器，latest-wins 合并，不阻塞 `_opTail` 或本地保存结果。只有远端 `PROPFIND` 核验大小（若
+  服务器提供）通过才算成功，pending 只在上传版本仍是最新 revision 时清除；认证/策略等
+  不可重试错误暂停自动上传，等待重新配置或手动上传解除。
+- **WebDAV 连接测试先建目录、PROPFIND、写探针、再删探针。** 自动备份名带当前库/安装的 8 位
+  随机 scope 与 UTC 时间，手动名不带 scope；自动轮转只处理同 scope 的自动备份并保留最近 10
+  份，手动上传永不自动删除。`PUT` 带 `If-None-Match: *`，不覆盖同名文件；轮转 404 视为已删，
+  其它失败只显示警告，不回滚已成功上传。
+- **WebDAV 协议客户端用 `dart:io HttpClient` + `xml`。** 不引入独立 WebDAV SDK：需要自己
+  控制不跟随重定向、有界读取、取消、超时、Basic 头与只依赖严格文件名的同源 URL。`PROPFIND`
+  响应上限 4 MiB / 1,000 项，下载上限复用 `VaultContainer.maxContainerBytes`；`PROPFIND`
+  href 不作为请求目标，避免跨源/跨目录删除。
+- **WebDAV 凭据用独立 Keystore 别名 AES-256-GCM 加密。** URL、账号、应用密码与私网 HTTP
+  确认组成不透明载荷，存独立 SharedPreferences 的 IV/密文；别名与生物识别 vault key 分开，
+  改主密码或恢复备份不会误删。偏好只存非秘密状态（configured/auto/pending/scope/时间/错误
+  码）。解锁后才载入内存，锁定、断开或删除保险库时清空/清除；保存失败回滚旧密文。拥有
+  应用 UID 或 root 的执行环境仍可滥用该别名，和现有 Keystore 威胁边界一致。
+- **网络传输默认 HTTPS；HTTP 只允许本机/私网且必须确认。** 不绕过证书校验；公网 HTTP 拒绝。
+  允许的 HTTP 主机限于 localhost、`.localhost`/`.local`/`.home.arpa`、回环/RFC1918/链路
+  本地/CGNAT `100.64.0.0/10` 的字面 IP、IPv6 `::1`/`fc00::/7`/`fe80::/10` 及 IPv4-mapped
+  私网地址。因为 Android network security config 不能按动态私网范围设白名单，Manifest 以
+  system trust + cleartext 允许，由 `WebDavEndpoint` 唯一策略入口和确认流程约束；不跟随
+  任何重定向。确认绑定 URL，地址改变后必须重新确认。私网 HTTP 明文经过局域网的风险由用户
+  在警告中确认，UI 优先推荐 HTTPS。
 - **版本策略**：容器 `formatVersion` 保持 1，payload 当前 `schemaVersion 2`；升级前先读
   `schemaVersion`，比当前新的库提示升级应用，与当前 `schemaVersion` 不一致的库/备份拒绝读取。
   未来只追加迁移段，不回改历史段。
@@ -56,6 +82,11 @@
   解锁后重新隐藏此前揭开的密码/验证码。所有异步页面收尾只处理自己的路由，不能弹掉锁屏。
 - **锚点菜单用外部库 `anchored_menu`**，应用只把设计令牌桥接到 `AnchoredMenuThemeData`；
   不维护本地菜单实现。
+- **弹窗用 `lumidesk_flutter_ui` 的 `solid_dialog` 包，不维护 Material Dialog 壳。** 主题
+  通过 `SolidDialogThemeData` 桥接 KeyCase 令牌；确认/说明/文本输入由 `pages/sheets.dart`
+  的薄封装统一，输入保留原始文本（密码不 trim）并支持隐藏字符与多行。底部弹层只用于动态
+  选择/调参面板，不承载文本输入。破坏性按钮由确认封装局部设定可读前景色，避免亮主色的
+  `onPrimary` 与 danger 填充背景对比度不足。
 - **界面跟随系统字体，验证码使用精简等宽子集。** 界面不指定字体家族，由 Android 系统
   提供拉丁字母与中文回退，不随 APK 打包整套中文字库。验证码固定使用 `kcCodeFontFamily`：
   JetBrains Mono v2.304 的官方 Regular / Bold 静态字体经 `pyftsubset` 裁剪，仅保留空格、
@@ -91,7 +122,11 @@
 
 ## 网络与限制
 
-- 唯一的网络行为是用户点击「检查更新」时请求 GitHub Release；没有后台轮询，也不上传数据。
+- 网络行为只有用户点击「检查更新」请求 GitHub Release，以及用户配置/开启的 WebDAV
+  测试、上传、列备份和下载；自动上传仅在应用运行且解锁时由保存/解锁/回前台触发，没有
+  后台定时任务或轮询。没有账号、统计上传或 LumiDesk 云服务。
 - 自动快照需要用户先选一个 SAF 目录；没有目录时不会写任何文件。
+- WebDAV 自动上传需配置并开启；断开只停止本机自动上传并清除本机凭据，不删除远端文件。
+  修改主密码后旧远端备份仍由旧主密码解密，应用不自动删除它们。
 - Release APK 只构建 `arm64`，体积约 40 MB。
 - 主密码无法恢复；改密码或换设备前先导出加密备份。

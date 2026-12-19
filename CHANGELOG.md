@@ -2,6 +2,17 @@
 
 All notable user-visible changes are recorded here. Internal refactors, tests and docs are not.
 
+## [Unreleased]
+
+### Added
+
+- Optional WebDAV backup: test and save a connection, upload encrypted `.kcbak` backups manually, enable automatic upload while KeyCase is unlocked, keep the 10 newest automatic backups for each vault, and restore a chosen backup from Settings or the create/unlock screen.
+- WebDAV connection details are protected by Android Keystore; HTTPS uses system certificate validation, while private-network HTTP requires an explicit warning confirmation.
+
+### Changed
+
+- Dialogs, confirmations, text/password inputs, password change, and update prompts now use the LumiDesk `solid_dialog` components with consistent opaque surfaces, readable actions, keyboard avoidance, and large-text layouts.
+
 ## [1.2.5] - 2026-12-19
 
 ### Changed

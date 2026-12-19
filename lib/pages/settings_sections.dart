@@ -15,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import 'change_password_dialog.dart';
 import 'color_picker_sheet.dart';
 import 'sheets.dart';
+import 'webdav_settings_page.dart';
 
 /// 外观设置：显示模式、主题色与语言。
 class AppearanceSettingsPage extends StatelessWidget {
@@ -26,7 +27,7 @@ class AppearanceSettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsAppearance,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -142,7 +143,7 @@ class SecuritySettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsSecurity,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -226,7 +227,7 @@ class TokenSettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsTokens,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -298,7 +299,7 @@ class DataBackupSettingsPage extends StatelessWidget {
     final state = controller.state;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsDataBackup,
       children: <Widget>[
         KcSectionLabel(l10n.settingsData),
@@ -382,6 +383,22 @@ class DataBackupSettingsPage extends StatelessWidget {
             title: l10n.settingsBackupNow,
             subtitle: l10n.settingsBackupNowDesc,
             onTap: controller.backupNow,
+          ),
+          const KcRowDivider(),
+          KcSettingsRow(
+            key: const ValueKey<String>('settings_webdav'),
+            icon: Icons.cloud_outlined,
+            title: l10n.settingsWebdav,
+            subtitle: !preferences.webdavConfigured
+                ? l10n.webdavNotConfigured
+                : state.webdavCredentialUnavailable
+                ? l10n.webdavCredentialBadge
+                : l10n.webdavConfigured,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WebDavSettingsPage(),
+              ),
+            ),
           ),
         ]),
         KcSectionLabel(l10n.settingsDanger),
@@ -479,7 +496,7 @@ class AboutSettingsPage extends StatelessWidget {
     final controller = KeyCaseScope.of(context);
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsAbout,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -625,37 +642,6 @@ class AboutSettingsPage extends StatelessWidget {
         KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
       }
     }
-  }
-}
-
-class _SettingsSubpage extends StatelessWidget {
-  const _SettingsSubpage({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: KcPage(
-          child: Column(
-            children: <Widget>[
-              KcSubHeader(
-                title: title,
-                onBack: () => Navigator.of(context).maybePop(),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 40),
-                  children: children,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 

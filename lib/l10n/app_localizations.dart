@@ -311,7 +311,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeSubtitle.
   ///
   /// In zh, this message translates to:
-  /// **'本地保险库 · 仅存于本机'**
+  /// **'本机保险库 · 可选 WebDAV 加密备份'**
   String get homeSubtitle;
 
   /// No description provided for @homeOverview.
@@ -1073,7 +1073,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDataBackupDesc.
   ///
   /// In zh, this message translates to:
-  /// **'导入导出、自动快照与回收站'**
+  /// **'导入导出、快照、WebDAV 与回收站'**
   String get settingsDataBackupDesc;
 
   /// No description provided for @settingsExport.
@@ -1151,7 +1151,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsPrivacyBody.
   ///
   /// In zh, this message translates to:
-  /// **'KeyCase 不上传任何数据：没有账号、没有云同步、没有统计。所有内容都保存在本机的加密容器里。'**
+  /// **'KeyCase 没有账号、云同步或统计。所有条目保存在本机的加密容器里；联网仅用于你主动触发的版本检查，以及上传到你自行配置的 WebDAV 备份目录。WebDAV 上传的始终是加密的 .kcbak 容器。'**
   String get settingsPrivacyBody;
 
   /// No description provided for @settingsGithub.
@@ -1187,7 +1187,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsDeleteVaultMessage.
   ///
   /// In zh, this message translates to:
-  /// **'此操作不可撤销，且没有云端副本。建议先导出一份备份。'**
+  /// **'此操作不可撤销。会删除本机保险库，并清除 WebDAV 凭据与自动上传设置；服务器上的加密备份不会被删除。'**
   String get settingsDeleteVaultMessage;
 
   /// No description provided for @securityTitle.
@@ -1921,6 +1921,492 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'快照已保存，但清理旧备份失败'**
   String get errorBackupRotationFailed;
+
+  /// No description provided for @errorWebdavNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先配置 WebDAV 备份'**
+  String get errorWebdavNotConfigured;
+
+  /// No description provided for @errorWebdavInvalidUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 地址无效，请输入以 https:// 开头的集合地址'**
+  String get errorWebdavInvalidUrl;
+
+  /// No description provided for @errorWebdavInsecureUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'公网地址必须使用 HTTPS；HTTP 仅支持本机或局域网地址'**
+  String get errorWebdavInsecureUrl;
+
+  /// No description provided for @errorWebdavHttpNotConfirmed.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用 HTTP 前需要先确认风险'**
+  String get errorWebdavHttpNotConfirmed;
+
+  /// No description provided for @errorWebdavCredentials.
+  ///
+  /// In zh, this message translates to:
+  /// **'请填写有效的 WebDAV 账号和应用密码'**
+  String get errorWebdavCredentials;
+
+  /// No description provided for @errorWebdavUnauthorized.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 认证失败，请检查账号或应用密码'**
+  String get errorWebdavUnauthorized;
+
+  /// No description provided for @errorWebdavForbidden.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 账号没有访问该目录的权限'**
+  String get errorWebdavForbidden;
+
+  /// No description provided for @errorWebdavNotFound.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 路径不存在，请检查服务器地址'**
+  String get errorWebdavNotFound;
+
+  /// No description provided for @errorWebdavServer.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 服务器返回错误，请稍后重试'**
+  String get errorWebdavServer;
+
+  /// No description provided for @errorWebdavNetwork.
+  ///
+  /// In zh, this message translates to:
+  /// **'无法连接 WebDAV 服务器，请检查网络与地址'**
+  String get errorWebdavNetwork;
+
+  /// No description provided for @errorWebdavTimeout.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 请求超时，请检查网络后重试'**
+  String get errorWebdavTimeout;
+
+  /// No description provided for @errorWebdavTls.
+  ///
+  /// In zh, this message translates to:
+  /// **'HTTPS 证书校验失败，请检查服务器证书'**
+  String get errorWebdavTls;
+
+  /// No description provided for @errorWebdavResponseTooLarge.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 响应过大，已停止读取'**
+  String get errorWebdavResponseTooLarge;
+
+  /// No description provided for @errorWebdavInvalidResponse.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 返回了无法识别的响应'**
+  String get errorWebdavInvalidResponse;
+
+  /// No description provided for @errorWebdavNotBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'这不是有效的 KeyCase 加密备份'**
+  String get errorWebdavNotBackup;
+
+  /// No description provided for @errorWebdavCredentialsUnavailable.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 凭据不可用，请重新配置'**
+  String get errorWebdavCredentialsUnavailable;
+
+  /// No description provided for @errorWebdavBusy.
+  ///
+  /// In zh, this message translates to:
+  /// **'另一个 WebDAV 操作正在进行，请稍候'**
+  String get errorWebdavBusy;
+
+  /// No description provided for @errorWebdavCancelled.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 操作已取消'**
+  String get errorWebdavCancelled;
+
+  /// No description provided for @errorWebdavFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 操作失败'**
+  String get errorWebdavFailed;
+
+  /// No description provided for @noticeWebdavSaved.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 配置已保存'**
+  String get noticeWebdavSaved;
+
+  /// No description provided for @noticeWebdavDisconnected.
+  ///
+  /// In zh, this message translates to:
+  /// **'已断开 WebDAV'**
+  String get noticeWebdavDisconnected;
+
+  /// No description provided for @noticeWebdavUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'已上传加密备份'**
+  String get noticeWebdavUploaded;
+
+  /// No description provided for @noticeWebdavUploadedCleanupWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'已上传加密备份，但部分旧备份未清理'**
+  String get noticeWebdavUploadedCleanupWarning;
+
+  /// No description provided for @settingsWebdav.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 备份'**
+  String get settingsWebdav;
+
+  /// No description provided for @webdavConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'已配置'**
+  String get webdavConfigured;
+
+  /// No description provided for @webdavNotConfigured.
+  ///
+  /// In zh, this message translates to:
+  /// **'未配置'**
+  String get webdavNotConfigured;
+
+  /// No description provided for @webdavCredentialBadge.
+  ///
+  /// In zh, this message translates to:
+  /// **'凭据不可用，请重新配置'**
+  String get webdavCredentialBadge;
+
+  /// No description provided for @webdavPageTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 备份'**
+  String get webdavPageTitle;
+
+  /// No description provided for @webdavConnectionSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接'**
+  String get webdavConnectionSection;
+
+  /// No description provided for @webdavBackupSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份'**
+  String get webdavBackupSection;
+
+  /// No description provided for @webdavRestoreSection.
+  ///
+  /// In zh, this message translates to:
+  /// **'恢复'**
+  String get webdavRestoreSection;
+
+  /// No description provided for @webdavServerAndAccount.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器与账号'**
+  String get webdavServerAndAccount;
+
+  /// No description provided for @webdavTapToConfigure.
+  ///
+  /// In zh, this message translates to:
+  /// **'点击配置'**
+  String get webdavTapToConfigure;
+
+  /// No description provided for @webdavEditConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'修改连接'**
+  String get webdavEditConnection;
+
+  /// No description provided for @webdavDisconnect.
+  ///
+  /// In zh, this message translates to:
+  /// **'断开 WebDAV'**
+  String get webdavDisconnect;
+
+  /// No description provided for @webdavDisconnectTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'断开 WebDAV？'**
+  String get webdavDisconnectTitle;
+
+  /// No description provided for @webdavDisconnectMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'将停止自动上传并清除本机保存的 WebDAV 凭据；服务器上的加密备份不会被删除。'**
+  String get webdavDisconnectMessage;
+
+  /// No description provided for @webdavAutoUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动上传'**
+  String get webdavAutoUpload;
+
+  /// No description provided for @webdavAutoUploadDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'仅在 KeyCase 运行且保险库已解锁时，保存后自动上传'**
+  String get webdavAutoUploadDesc;
+
+  /// No description provided for @webdavAutoUploadPaused.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动上传已暂停，请修改连接或手动上传'**
+  String get webdavAutoUploadPaused;
+
+  /// No description provided for @webdavPending.
+  ///
+  /// In zh, this message translates to:
+  /// **'有更改等待上传'**
+  String get webdavPending;
+
+  /// No description provided for @webdavUploading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在上传自动备份…'**
+  String get webdavUploading;
+
+  /// No description provided for @webdavUploadNow.
+  ///
+  /// In zh, this message translates to:
+  /// **'立即上传'**
+  String get webdavUploadNow;
+
+  /// No description provided for @webdavUploadNowDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传当前保险库的一份加密备份，不清理手动备份'**
+  String get webdavUploadNowDesc;
+
+  /// No description provided for @webdavLastUpload.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次上传'**
+  String get webdavLastUpload;
+
+  /// No description provided for @webdavNeverUploaded.
+  ///
+  /// In zh, this message translates to:
+  /// **'从未上传'**
+  String get webdavNeverUploaded;
+
+  /// No description provided for @webdavLastUploadFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'上次上传失败：{error}'**
+  String webdavLastUploadFailed(String error);
+
+  /// No description provided for @webdavCleanupWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'上传成功，但部分旧自动备份未清理'**
+  String get webdavCleanupWarning;
+
+  /// No description provided for @webdavRestore.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 WebDAV 恢复'**
+  String get webdavRestore;
+
+  /// No description provided for @webdavRestoreDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择服务器上的加密备份并替换本机保险库'**
+  String get webdavRestoreDesc;
+
+  /// No description provided for @webdavNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'只上传加密的 .kcbak 容器；自动备份仅保留当前保险库最近 10 份。修改主密码后，旧备份仍需要当时的主密码。'**
+  String get webdavNote;
+
+  /// No description provided for @webdavServerUrl.
+  ///
+  /// In zh, this message translates to:
+  /// **'服务器地址'**
+  String get webdavServerUrl;
+
+  /// No description provided for @webdavServerUrlHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'https://dav.example.com/dav/'**
+  String get webdavServerUrlHint;
+
+  /// No description provided for @webdavUsername.
+  ///
+  /// In zh, this message translates to:
+  /// **'账号'**
+  String get webdavUsername;
+
+  /// No description provided for @webdavPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'应用密码'**
+  String get webdavPassword;
+
+  /// No description provided for @webdavPasswordKeepHint.
+  ///
+  /// In zh, this message translates to:
+  /// **'留空则沿用已保存的密码'**
+  String get webdavPasswordKeepHint;
+
+  /// No description provided for @webdavAppFolderNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'备份会保存到此地址下的 KeyCase 文件夹。'**
+  String get webdavAppFolderNote;
+
+  /// No description provided for @webdavTestConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'测试连接'**
+  String get webdavTestConnection;
+
+  /// No description provided for @webdavTesting.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在测试连接…'**
+  String get webdavTesting;
+
+  /// No description provided for @webdavTestOk.
+  ///
+  /// In zh, this message translates to:
+  /// **'连接正常，可以保存'**
+  String get webdavTestOk;
+
+  /// No description provided for @webdavTestRequired.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先测试连接，通过后才能保存'**
+  String get webdavTestRequired;
+
+  /// No description provided for @webdavHttpWarning.
+  ///
+  /// In zh, this message translates to:
+  /// **'此地址使用未加密的 HTTP，账号与应用密码会以明文经过局域网。仅用于可信网络。'**
+  String get webdavHttpWarning;
+
+  /// No description provided for @webdavHttpConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'使用不加密的 HTTP 连接？'**
+  String get webdavHttpConfirmTitle;
+
+  /// No description provided for @webdavHttpConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'同一局域网内的其他人可能看到你的 WebDAV 账号和应用密码。建议优先使用 HTTPS。'**
+  String get webdavHttpConfirmMessage;
+
+  /// No description provided for @webdavHttpConfirmAction.
+  ///
+  /// In zh, this message translates to:
+  /// **'仍然继续'**
+  String get webdavHttpConfirmAction;
+
+  /// No description provided for @webdavConfigTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'配置 WebDAV'**
+  String get webdavConfigTitle;
+
+  /// No description provided for @webdavRestoreTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'从 WebDAV 恢复'**
+  String get webdavRestoreTitle;
+
+  /// No description provided for @webdavRestoreLoading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在读取 WebDAV 备份…'**
+  String get webdavRestoreLoading;
+
+  /// No description provided for @webdavRestoreEmpty.
+  ///
+  /// In zh, this message translates to:
+  /// **'WebDAV 上没有找到 KeyCase 加密备份'**
+  String get webdavRestoreEmpty;
+
+  /// No description provided for @webdavRestoreEmptyDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先上传一份备份，或检查当前目录是否正确。'**
+  String get webdavRestoreEmptyDesc;
+
+  /// No description provided for @webdavRestoreRefresh.
+  ///
+  /// In zh, this message translates to:
+  /// **'刷新'**
+  String get webdavRestoreRefresh;
+
+  /// No description provided for @webdavRestoreDownloading.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在下载备份…'**
+  String get webdavRestoreDownloading;
+
+  /// No description provided for @webdavRestoreConfirmTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'用这份备份替换当前保险库？'**
+  String get webdavRestoreConfirmTitle;
+
+  /// No description provided for @webdavRestoreConfirmMessage.
+  ///
+  /// In zh, this message translates to:
+  /// **'将用 {name} 替换本机保险库，并关闭指纹解锁。继续？'**
+  String webdavRestoreConfirmMessage(String name);
+
+  /// No description provided for @webdavAutoLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'自动备份'**
+  String get webdavAutoLabel;
+
+  /// No description provided for @webdavManualLabel.
+  ///
+  /// In zh, this message translates to:
+  /// **'手动上传'**
+  String get webdavManualLabel;
+
+  /// No description provided for @webdavRestorePickTitle.
+  ///
+  /// In zh, this message translates to:
+  /// **'选择备份'**
+  String get webdavRestorePickTitle;
+
+  /// No description provided for @webdavAuthTransientNote.
+  ///
+  /// In zh, this message translates to:
+  /// **'这里的连接信息只用于本次恢复，不会保存在设备上。'**
+  String get webdavAuthTransientNote;
+
+  /// No description provided for @webdavRestoreNeedConnection.
+  ///
+  /// In zh, this message translates to:
+  /// **'请先连接 WebDAV 服务器'**
+  String get webdavRestoreNeedConnection;
+
+  /// No description provided for @webdavUploadProgress.
+  ///
+  /// In zh, this message translates to:
+  /// **'正在上传到 WebDAV…'**
+  String get webdavUploadProgress;
+
+  /// No description provided for @webdavCancelledNotice.
+  ///
+  /// In zh, this message translates to:
+  /// **'已取消 WebDAV 操作'**
+  String get webdavCancelledNotice;
 }
 
 class _AppLocalizationsDelegate

@@ -7,6 +7,8 @@ import 'package:keycase/pages/editor_page.dart';
 import 'package:keycase/pages/home_page.dart';
 import 'package:keycase/pages/settings_page.dart';
 import 'package:keycase/pages/settings_sections.dart';
+import 'package:keycase/pages/webdav_restore_page.dart';
+import 'package:keycase/pages/webdav_settings_page.dart';
 
 import 'support/controller_factory.dart';
 import 'support/hosts.dart';
@@ -52,6 +54,8 @@ void main() {
       const TokenSettingsPage(),
       DataBackupSettingsPage(onOpenTrash: () {}),
       const AboutSettingsPage(),
+      const WebDavSettingsPage(),
+      const WebDavRestorePage(),
     ]) {
       await tester.pumpWidget(kcTestApp(controller: controller, home: page));
       await tester.pumpAndSettle();

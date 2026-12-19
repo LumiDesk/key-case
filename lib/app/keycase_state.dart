@@ -38,6 +38,25 @@ enum KeyCaseError {
   aegisInvalid,
   migrationInvalid,
   backupFolderMissing,
+  webdavNotConfigured,
+  webdavInvalidUrl,
+  webdavInsecureUrl,
+  webdavHttpNotConfirmed,
+  webdavCredentials,
+  webdavUnauthorized,
+  webdavForbidden,
+  webdavNotFound,
+  webdavServer,
+  webdavNetwork,
+  webdavTimeout,
+  webdavTls,
+  webdavResponseTooLarge,
+  webdavInvalidResponse,
+  webdavNotBackup,
+  webdavCredentialsUnavailable,
+  webdavBusy,
+  webdavCancelled,
+  webdavFailed,
 }
 
 /// 一次性成功提示，同样交给 UI 翻译。
@@ -57,6 +76,10 @@ enum KeyCaseNotice {
   imported,
   migrationImported,
   backupFolderSelected,
+  webdavSaved,
+  webdavDisconnected,
+  webdavUploaded,
+  webdavUploadedCleanupWarning,
 }
 
 class KeyCaseState {
@@ -68,6 +91,9 @@ class KeyCaseState {
     this.notice,
     this.biometricEnrolled = false,
     this.lastImportCount = 0,
+    this.webdavCredentialUnavailable = false,
+    this.webdavUploading = false,
+    this.webdavCleanupWarning = false,
   });
 
   final VaultStatus status;
@@ -83,6 +109,15 @@ class KeyCaseState {
 
   /// 最近一次导入新增的条目数，供「已导入 N 个」提示使用。
   final int lastImportCount;
+
+  /// 已保存的 WebDAV 凭据无法解密，需重新配置。
+  final bool webdavCredentialUnavailable;
+
+  /// 自动上传协调器当前是否正在上传（非秘密运行时状态）。
+  final bool webdavUploading;
+
+  /// 最近一次上传成功但旧自动备份未完全清理。
+  final bool webdavCleanupWarning;
 
   bool get isUnlocked => status == VaultStatus.unlocked && data != null;
 
@@ -104,6 +139,9 @@ class KeyCaseState {
     KeyCaseNotice? notice,
     bool? biometricEnrolled,
     int? lastImportCount,
+    bool? webdavCredentialUnavailable,
+    bool? webdavUploading,
+    bool? webdavCleanupWarning,
     bool clearError = false,
     bool clearNotice = false,
     bool clearData = false,
@@ -116,6 +154,10 @@ class KeyCaseState {
       notice: clearNotice ? null : (notice ?? this.notice),
       biometricEnrolled: biometricEnrolled ?? this.biometricEnrolled,
       lastImportCount: lastImportCount ?? this.lastImportCount,
+      webdavCredentialUnavailable:
+          webdavCredentialUnavailable ?? this.webdavCredentialUnavailable,
+      webdavUploading: webdavUploading ?? this.webdavUploading,
+      webdavCleanupWarning: webdavCleanupWarning ?? this.webdavCleanupWarning,
     );
   }
 }

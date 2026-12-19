@@ -4,13 +4,13 @@
 
 **A local-first password manager and TOTP authenticator for Android.**
 
-No account. No cloud. No telemetry. One encrypted vault on your device.
+No account. No vendor cloud. No telemetry. One encrypted vault on your device.
 
 [![CI](https://github.com/LumiDesk/keycase/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/LumiDesk/keycase/actions/workflows/ci.yaml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.2-02569B?logo=flutter&logoColor=white)
-![No cloud](https://img.shields.io/badge/cloud-none-12B8A6)
+![No vendor cloud](https://img.shields.io/badge/vendor--cloud-none-12B8A6)
 ![No telemetry](https://img.shields.io/badge/telemetry-none-12B8A6)
 
 </div>
@@ -19,8 +19,9 @@ KeyCase stores logins, notes, and TOTP/HOTP/Steam codes in a single
 `AES-256-GCM` container. A key derived from the master password with `Argon2id`
 wraps a random 256-bit vault key, and the container is the only place where
 entry data ever exists on disk. The app has no account system, no sync, and no
-analytics; the only network request is the optional update check you trigger
-from **Settings → About**.
+analytics; network access is limited to update checks you trigger from
+**Settings → About** and encrypted backups you send to a WebDAV server you
+configure.
 
 ## Screenshots
 
@@ -40,6 +41,11 @@ from **Settings → About**.
     <td align="center"><img src="docs/screenshots/icon-picker.png" width="220" alt="Icon picker, dark" /><br /><sub>Icon picker</sub></td>
     <td align="center"><img src="docs/screenshots/token-add-menu.png" width="220" alt="Add token menu, dark" /><br /><sub>Add token</sub></td>
   </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/webdav-backup.png" width="220" alt="WebDAV backup, dark" /><br /><sub>WebDAV backup</sub></td>
+    <td align="center"><img src="docs/screenshots/webdav-restore.png" width="220" alt="WebDAV restore, dark" /><br /><sub>WebDAV restore</sub></td>
+    <td align="center"><img src="docs/screenshots/dialog-confirm.png" width="220" alt="SolidDialog confirmation, dark" /><br /><sub>Confirmation dialog</sub></td>
+  </tr>
 </table>
 
 ## Features
@@ -47,16 +53,16 @@ from **Settings → About**.
 | Area | What you get |
 |---|---|
 | **Vault** | Create with a master password, unlock, lock now, auto-lock when leaving the app; unlocking returns to the page you were on |
-| **Security** | Argon2id key derivation, AES-256-GCM, `FLAG_SECURE` on by default, biometric unlock via Android Keystore, clipboard auto-clear |
+| **Security** | Argon2id key derivation, AES-256-GCM, `FLAG_SECURE` on by default, biometric unlock via Android Keystore, clipboard auto-clear, Keystore-protected WebDAV credentials |
 | **Logins** | Account, password, multiple URLs, notes, random password generator, copy to clipboard |
 | **Tokens** | TOTP, HOTP (with counter), Steam; JetBrains Mono code characters; add by QR scan or manually (scanned data opens in the editor for review); one shared ticker, per-row countdown ring, next-code preview, configurable code-switch animation; optional notes |
 | **Lists** | A–Z grouping, search across names/accounts/URLs/notes, favorites, three sort orders |
 | **Icons** | Three bundled SVG packs (6,800+ logos: badge, full-color, mono), automatic brand matching, searchable picker, browse-only library in Settings, custom image icons |
 | **Imports** | Aegis JSON exports (plain or password-encrypted), Google Authenticator migration links, KeyCase backups |
-| **Backups** | Encrypted `.kcbak` export/import; up to 10 automatic snapshots in a SAF folder you choose |
+| **Backups** | Encrypted `.kcbak` export/import; up to 10 automatic snapshots in a SAF folder you choose; optional WebDAV upload, automatic upload while unlocked, remote backup history, and restore from Settings or the lock/create screen |
 | **Cleanup** | Trash with restore and purge, security center for weak/reused/stale passwords |
 | **Appearance** | System/light/dark, five accent presets, custom HSV color, Chinese/English |
-| **Settings** | Category pages for appearance, security, tokens, data and backup, and about |
+| **Settings** | Category pages for appearance, security, tokens, data and backup (including WebDAV), and about |
 | **Updates** | Manual "check for updates" against GitHub Releases; no background polling |
 
 ## Tech stack
@@ -73,6 +79,8 @@ from **Settings → About**.
 | Icons | `flutter_svg` + three bundled SVG packs (Simple Icons, dashboard-icons, aegis-icons) |
 | Preferences | `shared_preferences` (UI topics only; never vault data) |
 | Backup I/O | Native Storage Access Framework bridge (`.kcbak`), including bounded stream import |
+| WebDAV | `dart:io HttpClient` + `xml` (PROPFIND/MKCOL/PUT/GET/DELETE, Basic auth, bounded responses, no redirects); TLS-only except explicitly confirmed local/private HTTP |
+| Dialogs | `solid_dialog` from `lumidesk_flutter_ui` with KeyCase tokens via `SolidDialogThemeData`; Material `AlertDialog` is not used |
 | CI/CD | GitHub Actions, Flutter 3.47.2, signed `arm64` release APK |
 
 ## Architecture
@@ -94,6 +102,7 @@ lib/
 │   ├── models/                   domain models and JSON mapping
 │   ├── data/                     device preferences
 │   ├── update/                   optional GitHub release check
+│   ├── webdav/                   WebDAV client, backup service, Keystore credentials, auto-upload coordinator
 │   ├── util/                     date, URL, and password helpers
 │   ├── logging/                  AppLogger
 │   ├── app_theme.dart            design tokens and ThemeData
@@ -117,6 +126,10 @@ docs/                             design system, components, architecture, decis
    replaced atomically (temp file + rename).
 4. Locking clears the vault key and the decrypted data; the unlock screen covers the
    current page until you unlock again, then returns you to it. The file stays encrypted.
+5. When WebDAV automatic upload is enabled and the vault is unlocked, a successful write
+   hands the sealed container bytes to the single-flight WebDAV coordinator. Network work
+   never holds the vault write queue; only one upload runs and newer changes replace the
+   waiting snapshot. Locking cancels the transfer and clears in-memory credentials.
 
 ## Security model
 
@@ -135,11 +148,20 @@ docs/                             design system, components, architecture, decis
 - **Password change.** Changing the master password rotates the vault key and
   re-encrypts the payload; the old password cannot decrypt future data even with
   an older backup. Biometric unlock is disabled and must be enrolled again.
-- **No cloud backup.** `allowBackup="false"` keeps Android from copying the
-  vault. Backups are encrypted container copies, exported through the system
-  document picker.
-- **No telemetry.** The only network call is a user-triggered request to
-  `api.github.com` for the latest release. Nothing is uploaded.
+- **Backup targets.** `allowBackup="false"` keeps Android from copying the vault.
+  Local backups are encrypted container copies selected through Android's document
+  picker. Optional WebDAV backups upload the same `.kcbak` container only; the server
+  never receives entry plaintext or the master password.
+- **WebDAV credentials.** URL, username, app password and private-HTTP confirmation are
+  encrypted together by a dedicated non-exportable Android Keystore AES-256-GCM key.
+  Preferences hold only non-secret state (configured flag, automatic-upload/pending
+  flags, timestamps, error code and backup scope). Credentials are loaded only after
+  unlocking, cleared on lock/disconnect/vault deletion, and never logged. HTTPS uses
+  normal certificate validation and redirects are not followed. HTTP is limited to
+  localhost/private-network hosts and requires an explicit warning confirmation.
+- **No telemetry.** Network access is the user-triggered `api.github.com` release check
+  and the user-configured WebDAV backup server. Nothing is sent to LumiDesk or any
+  analytics service.
 - **No recovery.** A forgotten master password cannot be recovered; export a
   backup first. See [SECURITY.md](SECURITY.md) for the threat model.
 

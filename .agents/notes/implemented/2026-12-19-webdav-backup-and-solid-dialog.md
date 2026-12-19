@@ -1,6 +1,6 @@
 # WebDAV 备份与统一弹窗组件开发文档
 
-> 状态：proposed（2026-12-19，待确认后实施）
+> 状态：implemented（2026-12-19）
 >
 > 结论：为 KeyCase 增加可选的 WebDAV 加密备份（手动上传、解锁期间的自动上传、从设置页和锁屏/首次安装页恢复），继续只上传现有 `.kcbak` 加密容器；同时把全部 Material Dialog 和文本输入底部弹层迁移到 `lumidesk_flutter_ui` 仓库中的 `solid_dialog` 包。
 

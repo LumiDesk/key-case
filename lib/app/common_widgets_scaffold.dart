@@ -172,6 +172,42 @@ class KcSubHeader extends StatelessWidget {
   }
 }
 
+/// 设置二级页骨架：返回头 + 可滚动的设置内容。
+class KcSettingsSubpage extends StatelessWidget {
+  const KcSettingsSubpage({
+    super.key,
+    required this.title,
+    required this.children,
+  });
+
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: KcPage(
+          child: Column(
+            children: <Widget>[
+              KcSubHeader(
+                title: title,
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 40),
+                  children: children,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// 分组标题：显示在卡片外，字距略紧。
 class KcSectionLabel extends StatelessWidget {
   const KcSectionLabel(this.text, {super.key, this.trailing});

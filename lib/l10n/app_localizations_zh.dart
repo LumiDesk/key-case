@@ -115,7 +115,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get homeTitle => '首页';
 
   @override
-  String get homeSubtitle => '本地保险库 · 仅存于本机';
+  String get homeSubtitle => '本机保险库 · 可选 WebDAV 加密备份';
 
   @override
   String get homeOverview => '保险库概览';
@@ -498,7 +498,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDataBackup => '数据与备份';
 
   @override
-  String get settingsDataBackupDesc => '导入导出、自动快照与回收站';
+  String get settingsDataBackupDesc => '导入导出、快照、WebDAV 与回收站';
 
   @override
   String get settingsExport => '导出加密备份';
@@ -538,7 +538,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsPrivacyBody =>
-      'KeyCase 不上传任何数据：没有账号、没有云同步、没有统计。所有内容都保存在本机的加密容器里。';
+      'KeyCase 没有账号、云同步或统计。所有条目保存在本机的加密容器里；联网仅用于你主动触发的版本检查，以及上传到你自行配置的 WebDAV 备份目录。WebDAV 上传的始终是加密的 .kcbak 容器。';
 
   @override
   String get settingsGithub => 'GitHub';
@@ -556,7 +556,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsDeleteVaultDesc => '永久删除本机所有密码和令牌';
 
   @override
-  String get settingsDeleteVaultMessage => '此操作不可撤销，且没有云端副本。建议先导出一份备份。';
+  String get settingsDeleteVaultMessage =>
+      '此操作不可撤销。会删除本机保险库，并清除 WebDAV 凭据与自动上传设置；服务器上的加密备份不会被删除。';
 
   @override
   String get securityTitle => '安全中心';
@@ -939,4 +940,254 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get errorBackupRotationFailed => '快照已保存，但清理旧备份失败';
+
+  @override
+  String get errorWebdavNotConfigured => '请先配置 WebDAV 备份';
+
+  @override
+  String get errorWebdavInvalidUrl => 'WebDAV 地址无效，请输入以 https:// 开头的集合地址';
+
+  @override
+  String get errorWebdavInsecureUrl => '公网地址必须使用 HTTPS；HTTP 仅支持本机或局域网地址';
+
+  @override
+  String get errorWebdavHttpNotConfirmed => '使用 HTTP 前需要先确认风险';
+
+  @override
+  String get errorWebdavCredentials => '请填写有效的 WebDAV 账号和应用密码';
+
+  @override
+  String get errorWebdavUnauthorized => 'WebDAV 认证失败，请检查账号或应用密码';
+
+  @override
+  String get errorWebdavForbidden => 'WebDAV 账号没有访问该目录的权限';
+
+  @override
+  String get errorWebdavNotFound => 'WebDAV 路径不存在，请检查服务器地址';
+
+  @override
+  String get errorWebdavServer => 'WebDAV 服务器返回错误，请稍后重试';
+
+  @override
+  String get errorWebdavNetwork => '无法连接 WebDAV 服务器，请检查网络与地址';
+
+  @override
+  String get errorWebdavTimeout => 'WebDAV 请求超时，请检查网络后重试';
+
+  @override
+  String get errorWebdavTls => 'HTTPS 证书校验失败，请检查服务器证书';
+
+  @override
+  String get errorWebdavResponseTooLarge => 'WebDAV 响应过大，已停止读取';
+
+  @override
+  String get errorWebdavInvalidResponse => 'WebDAV 返回了无法识别的响应';
+
+  @override
+  String get errorWebdavNotBackup => '这不是有效的 KeyCase 加密备份';
+
+  @override
+  String get errorWebdavCredentialsUnavailable => 'WebDAV 凭据不可用，请重新配置';
+
+  @override
+  String get errorWebdavBusy => '另一个 WebDAV 操作正在进行，请稍候';
+
+  @override
+  String get errorWebdavCancelled => 'WebDAV 操作已取消';
+
+  @override
+  String get errorWebdavFailed => 'WebDAV 操作失败';
+
+  @override
+  String get noticeWebdavSaved => 'WebDAV 配置已保存';
+
+  @override
+  String get noticeWebdavDisconnected => '已断开 WebDAV';
+
+  @override
+  String get noticeWebdavUploaded => '已上传加密备份';
+
+  @override
+  String get noticeWebdavUploadedCleanupWarning => '已上传加密备份，但部分旧备份未清理';
+
+  @override
+  String get settingsWebdav => 'WebDAV 备份';
+
+  @override
+  String get webdavConfigured => '已配置';
+
+  @override
+  String get webdavNotConfigured => '未配置';
+
+  @override
+  String get webdavCredentialBadge => '凭据不可用，请重新配置';
+
+  @override
+  String get webdavPageTitle => 'WebDAV 备份';
+
+  @override
+  String get webdavConnectionSection => '连接';
+
+  @override
+  String get webdavBackupSection => '备份';
+
+  @override
+  String get webdavRestoreSection => '恢复';
+
+  @override
+  String get webdavServerAndAccount => '服务器与账号';
+
+  @override
+  String get webdavTapToConfigure => '点击配置';
+
+  @override
+  String get webdavEditConnection => '修改连接';
+
+  @override
+  String get webdavDisconnect => '断开 WebDAV';
+
+  @override
+  String get webdavDisconnectTitle => '断开 WebDAV？';
+
+  @override
+  String get webdavDisconnectMessage =>
+      '将停止自动上传并清除本机保存的 WebDAV 凭据；服务器上的加密备份不会被删除。';
+
+  @override
+  String get webdavAutoUpload => '自动上传';
+
+  @override
+  String get webdavAutoUploadDesc => '仅在 KeyCase 运行且保险库已解锁时，保存后自动上传';
+
+  @override
+  String get webdavAutoUploadPaused => '自动上传已暂停，请修改连接或手动上传';
+
+  @override
+  String get webdavPending => '有更改等待上传';
+
+  @override
+  String get webdavUploading => '正在上传自动备份…';
+
+  @override
+  String get webdavUploadNow => '立即上传';
+
+  @override
+  String get webdavUploadNowDesc => '上传当前保险库的一份加密备份，不清理手动备份';
+
+  @override
+  String get webdavLastUpload => '上次上传';
+
+  @override
+  String get webdavNeverUploaded => '从未上传';
+
+  @override
+  String webdavLastUploadFailed(String error) {
+    return '上次上传失败：$error';
+  }
+
+  @override
+  String get webdavCleanupWarning => '上传成功，但部分旧自动备份未清理';
+
+  @override
+  String get webdavRestore => '从 WebDAV 恢复';
+
+  @override
+  String get webdavRestoreDesc => '选择服务器上的加密备份并替换本机保险库';
+
+  @override
+  String get webdavNote =>
+      '只上传加密的 .kcbak 容器；自动备份仅保留当前保险库最近 10 份。修改主密码后，旧备份仍需要当时的主密码。';
+
+  @override
+  String get webdavServerUrl => '服务器地址';
+
+  @override
+  String get webdavServerUrlHint => 'https://dav.example.com/dav/';
+
+  @override
+  String get webdavUsername => '账号';
+
+  @override
+  String get webdavPassword => '应用密码';
+
+  @override
+  String get webdavPasswordKeepHint => '留空则沿用已保存的密码';
+
+  @override
+  String get webdavAppFolderNote => '备份会保存到此地址下的 KeyCase 文件夹。';
+
+  @override
+  String get webdavTestConnection => '测试连接';
+
+  @override
+  String get webdavTesting => '正在测试连接…';
+
+  @override
+  String get webdavTestOk => '连接正常，可以保存';
+
+  @override
+  String get webdavTestRequired => '请先测试连接，通过后才能保存';
+
+  @override
+  String get webdavHttpWarning => '此地址使用未加密的 HTTP，账号与应用密码会以明文经过局域网。仅用于可信网络。';
+
+  @override
+  String get webdavHttpConfirmTitle => '使用不加密的 HTTP 连接？';
+
+  @override
+  String get webdavHttpConfirmMessage =>
+      '同一局域网内的其他人可能看到你的 WebDAV 账号和应用密码。建议优先使用 HTTPS。';
+
+  @override
+  String get webdavHttpConfirmAction => '仍然继续';
+
+  @override
+  String get webdavConfigTitle => '配置 WebDAV';
+
+  @override
+  String get webdavRestoreTitle => '从 WebDAV 恢复';
+
+  @override
+  String get webdavRestoreLoading => '正在读取 WebDAV 备份…';
+
+  @override
+  String get webdavRestoreEmpty => 'WebDAV 上没有找到 KeyCase 加密备份';
+
+  @override
+  String get webdavRestoreEmptyDesc => '请先上传一份备份，或检查当前目录是否正确。';
+
+  @override
+  String get webdavRestoreRefresh => '刷新';
+
+  @override
+  String get webdavRestoreDownloading => '正在下载备份…';
+
+  @override
+  String get webdavRestoreConfirmTitle => '用这份备份替换当前保险库？';
+
+  @override
+  String webdavRestoreConfirmMessage(String name) {
+    return '将用 $name 替换本机保险库，并关闭指纹解锁。继续？';
+  }
+
+  @override
+  String get webdavAutoLabel => '自动备份';
+
+  @override
+  String get webdavManualLabel => '手动上传';
+
+  @override
+  String get webdavRestorePickTitle => '选择备份';
+
+  @override
+  String get webdavAuthTransientNote => '这里的连接信息只用于本次恢复，不会保存在设备上。';
+
+  @override
+  String get webdavRestoreNeedConnection => '请先连接 WebDAV 服务器';
+
+  @override
+  String get webdavUploadProgress => '正在上传到 WebDAV…';
+
+  @override
+  String get webdavCancelledNotice => '已取消 WebDAV 操作';
 }

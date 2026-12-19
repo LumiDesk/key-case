@@ -9,6 +9,7 @@ import 'import/google_migration.dart';
 import 'import/import_merge.dart';
 import 'keycase_state.dart';
 import 'logging/app_logger.dart';
+import 'messages.dart';
 import 'models/models.dart';
 import 'otp/otp_clock.dart';
 import 'platform/biometric_auth.dart';
@@ -17,9 +18,15 @@ import 'platform/native_bridge.dart';
 import 'vault/backup_service.dart';
 import 'vault/vault_container.dart';
 import 'vault/vault_repository.dart';
+import 'webdav/webdav_backup_service.dart';
+import 'webdav/webdav_client.dart';
+import 'webdav/webdav_credential_store.dart';
+import 'webdav/webdav_models.dart';
+import 'webdav/webdav_sync_coordinator.dart';
 
 part 'keycase_backup_ops.dart';
 part 'keycase_controller_ops.dart';
+part 'keycase_webdav_ops.dart';
 
 /// 应用唯一的状态源。
 ///
@@ -34,12 +41,23 @@ class KeyCaseController extends ChangeNotifier {
     BackupService? backups,
     NativeBridge? nativeBridge,
     BiometricAuth? biometrics,
+    WebDavBackupService? webdav,
+    WebDavCredentialStore? webdavCredentials,
     this.now,
   }) : _vault = vault ?? VaultRepository(),
        _preferencesStore = preferencesStore ?? PreferencesStore(),
        _backups = backups ?? BackupService(),
        _native = nativeBridge ?? NativeBridge(),
-       _biometrics = biometrics ?? BiometricAuth();
+       _biometrics = biometrics ?? BiometricAuth(),
+       _webdav = webdav ?? WebDavBackupService(),
+       _webdavCredentials =
+           webdavCredentials ??
+           WebDavCredentialStore(bridge: nativeBridge ?? NativeBridge()) {
+    _webdavSync = WebDavSyncCoordinator(
+      perform: _performWebDavAutoUpload,
+      onUploadingChanged: _onWebDavUploadingChanged,
+    );
+  }
 
   static const int minMasterPasswordLength = 8;
 
@@ -48,6 +66,9 @@ class KeyCaseController extends ChangeNotifier {
   final BackupService _backups;
   final NativeBridge _native;
   final BiometricAuth _biometrics;
+  final WebDavBackupService _webdav;
+  final WebDavCredentialStore _webdavCredentials;
+  late final WebDavSyncCoordinator _webdavSync;
   final DateTime Function()? now;
 
   /// 全应用唯一的秒级时钟，令牌列表与详情共用。
@@ -76,6 +97,10 @@ class KeyCaseController extends ChangeNotifier {
   int get sessionGeneration => _sessionGeneration;
   KeyCaseError? get lastOperationError => _lastOperationError;
   DateTime? _lastAutoSnapshotAt;
+  WebDavConnection? _webdavConnection;
+  WebDavCancelToken? _activeWebDavManualToken;
+  bool _webdavManualBusy = false;
+  int _vaultRevision = 0;
 
   /// 串行化所有会修改保险库的操作。每个操作在队列里读取“执行时”的状态，
   /// 避免快速连点/并发导入时用旧快照覆盖新结果。
@@ -151,6 +176,8 @@ class KeyCaseController extends ChangeNotifier {
         ),
       );
       await _snapshotQuietly();
+      _vaultRevision++;
+      await _afterVaultSessionEstablished();
       return true;
     } on VaultFormatException catch (error) {
       _fail(_mapVaultError(error));
@@ -181,6 +208,7 @@ class KeyCaseController extends ChangeNotifier {
           busy: false,
         ),
       );
+      await _afterVaultSessionEstablished();
       return true;
     } on VaultFormatException catch (error) {
       if (generation != _sessionGeneration) return false;
@@ -246,6 +274,7 @@ class KeyCaseController extends ChangeNotifier {
           busy: false,
         ),
       );
+      await _afterVaultSessionEstablished();
       return true;
     } on VaultFormatException catch (error) {
       if (generation != _sessionGeneration) return false;
@@ -350,6 +379,9 @@ class KeyCaseController extends ChangeNotifier {
 
   void lock() {
     if (!_state.isUnlocked) return;
+    _activeWebDavManualToken?.cancel();
+    _webdavSync.cancelAndClear();
+    _webdavConnection = null;
     _sessionGeneration++;
     _clock?.pause();
     _vault.lock();
@@ -360,6 +392,8 @@ class KeyCaseController extends ChangeNotifier {
         clearError: true,
         clearNotice: true,
         clearData: true,
+        webdavCredentialUnavailable: false,
+        webdavUploading: false,
       ),
     );
   }
@@ -516,6 +550,8 @@ class KeyCaseController extends ChangeNotifier {
   void dispose() {
     if (_disposed) return;
     _disposed = true;
+    _activeWebDavManualToken?.cancel();
+    _webdavSync.dispose();
     _clock?.dispose();
     updateCheckInProgress.dispose();
     _vault.lock();

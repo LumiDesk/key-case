@@ -11,6 +11,7 @@ import '../app/security/security_audit.dart';
 import '../common_widgets.dart';
 import '../l10n/app_localizations.dart';
 import 'sheets.dart';
+import 'webdav_restore_page.dart';
 
 /// 首次启动：创建保险库。
 class CreateVaultPage extends StatefulWidget {
@@ -301,6 +302,11 @@ class _RecoveryActions extends StatelessWidget {
           icon: const Icon(Icons.settings_backup_restore_rounded, size: 18),
           label: Text(l10n.restoreFromBackup),
         ),
+        TextButton.icon(
+          onPressed: enabled ? () => _restoreFromWebDav(context) : null,
+          icon: const Icon(Icons.cloud_download_outlined, size: 18),
+          label: Text(l10n.webdavRestore),
+        ),
         if (mode == _AuthTitle.unlock)
           TextButton(
             onPressed: enabled ? () => _deleteVault(context) : null,
@@ -312,6 +318,14 @@ class _RecoveryActions extends StatelessWidget {
       ],
     );
   }
+}
+
+Future<void> _restoreFromWebDav(BuildContext context) async {
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => const WebDavRestorePage(transient: true),
+    ),
+  );
 }
 
 Future<void> _restoreFromBackup(BuildContext context) async {
