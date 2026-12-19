@@ -49,20 +49,21 @@ from **Settings → About**.
 | **Vault** | Create with a master password, unlock, lock now, auto-lock when leaving the app; unlocking returns to the page you were on |
 | **Security** | Argon2id key derivation, AES-256-GCM, `FLAG_SECURE` on by default, biometric unlock via Android Keystore, clipboard auto-clear |
 | **Logins** | Account, password, multiple URLs, notes, random password generator, copy to clipboard |
-| **Tokens** | TOTP, HOTP (with counter), Steam; monospaced code characters; add by QR scan or manually (scanned data opens in the editor for review); one shared ticker, per-row countdown ring, next-code preview, configurable code-switch animation; optional notes |
+| **Tokens** | TOTP, HOTP (with counter), Steam; JetBrains Mono code characters; add by QR scan or manually (scanned data opens in the editor for review); one shared ticker, per-row countdown ring, next-code preview, configurable code-switch animation; optional notes |
 | **Lists** | A–Z grouping, search across names/accounts/URLs/notes, favorites, three sort orders |
 | **Icons** | Three bundled SVG packs (6,800+ logos: badge, full-color, mono), automatic brand matching, searchable picker, browse-only library in Settings, custom image icons |
 | **Imports** | Aegis JSON exports (plain or password-encrypted), Google Authenticator migration links, KeyCase backups |
 | **Backups** | Encrypted `.kcbak` export/import; up to 10 automatic snapshots in a SAF folder you choose |
 | **Cleanup** | Trash with restore and purge, security center for weak/reused/stale passwords |
-| **Appearance** | System/light/dark, five accent presets, custom HSV color, bundled IBM Plex Sans SC or system font, Chinese/English |
+| **Appearance** | System/light/dark, five accent presets, custom HSV color, Chinese/English |
+| **Settings** | Category pages for appearance, security, tokens, data and backup, and about |
 | **Updates** | Manual "check for updates" against GitHub Releases; no background polling |
 
 ## Tech stack
 
 | Layer | Choice |
 |---|---|
-| UI | Flutter 3.47.2, Material 3, bundled IBM Plex Sans SC + IBM Plex Mono for verification codes, project design tokens (`kc*` colors, radii, `KcPage` / `KcCard` / `KcHeader`) |
+| UI | Flutter 3.47.2, Material 3, Android system UI font, a JetBrains Mono subset for verification codes, project design tokens (`kc*` colors, radii, `KcPage` / `KcCard` / `KcHeader`) |
 | State | `ChangeNotifier` + `InheritedNotifier`; no Provider/Riverpod/Bloc |
 | Vault format | Single `KCV1` file; payload `schemaVersion 2`: gzip JSON with mutually exclusive `login` / `totp` objects, `AES-256-GCM`, 16-byte tag |
 | Key derivation | `Argon2id` (64 MiB, 3 iterations, p=2) via `cryptography`; parameters stored in the container header |
@@ -102,7 +103,7 @@ lib/
 └── l10n/                         Chinese/English ARB files and generated code
 android/                          Flutter host and the single native bridge
 assets/iconpacks/                 three bundled icon packs (SVG + pack.json + LICENSE)
-assets/fonts/                     IBM Plex Sans SC, IBM Plex Mono and their license
+assets/fonts/                     JetBrains Mono code-font subset and its license
 docs/                             design system, components, architecture, decisions
 ```
 

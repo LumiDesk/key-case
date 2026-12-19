@@ -758,29 +758,17 @@ abstract class AppLocalizations {
   /// **'外观'**
   String get settingsAppearance;
 
+  /// No description provided for @settingsAppearanceDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示模式、主题色与语言'**
+  String get settingsAppearanceDesc;
+
   /// No description provided for @settingsTheme.
   ///
   /// In zh, this message translates to:
   /// **'显示模式'**
   String get settingsTheme;
-
-  /// No description provided for @settingsAppFont.
-  ///
-  /// In zh, this message translates to:
-  /// **'应用字体'**
-  String get settingsAppFont;
-
-  /// No description provided for @fontBundled.
-  ///
-  /// In zh, this message translates to:
-  /// **'内置字体'**
-  String get fontBundled;
-
-  /// No description provided for @fontSystem.
-  ///
-  /// In zh, this message translates to:
-  /// **'系统字体'**
-  String get fontSystem;
 
   /// No description provided for @settingsLanguage.
   ///
@@ -878,6 +866,12 @@ abstract class AppLocalizations {
   /// **'安全'**
   String get settingsSecurity;
 
+  /// No description provided for @settingsSecurityDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'截屏保护、自动锁定、指纹与主密码'**
+  String get settingsSecurityDesc;
+
   /// No description provided for @settingsSecureScreen.
   ///
   /// In zh, this message translates to:
@@ -974,6 +968,12 @@ abstract class AppLocalizations {
   /// **'令牌'**
   String get settingsTokens;
 
+  /// No description provided for @settingsTokensDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'验证码显示、分组与换码动画'**
+  String get settingsTokensDesc;
+
   /// No description provided for @settingsShowCodes.
   ///
   /// In zh, this message translates to:
@@ -1064,6 +1064,18 @@ abstract class AppLocalizations {
   /// **'数据'**
   String get settingsData;
 
+  /// No description provided for @settingsDataBackup.
+  ///
+  /// In zh, this message translates to:
+  /// **'数据与备份'**
+  String get settingsDataBackup;
+
+  /// No description provided for @settingsDataBackupDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'导入导出、自动快照与回收站'**
+  String get settingsDataBackupDesc;
+
   /// No description provided for @settingsExport.
   ///
   /// In zh, this message translates to:
@@ -1105,6 +1117,12 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'关于'**
   String get settingsAbout;
+
+  /// No description provided for @settingsAboutDesc.
+  ///
+  /// In zh, this message translates to:
+  /// **'版本、更新、隐私与开源许可'**
+  String get settingsAboutDesc;
 
   /// No description provided for @settingsVersion.
   ///

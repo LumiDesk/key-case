@@ -48,6 +48,10 @@ void main() {
       ),
     );
 
+    await tester.tap(
+      find.byKey(const ValueKey<String>('settings_open_appearance')),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.text('语言'));
     await tester.pumpAndSettle();
 

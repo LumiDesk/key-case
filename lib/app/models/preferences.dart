@@ -15,13 +15,9 @@ enum CodeGrouping { auto, three, four, none }
 /// 验证码换码动效：关闭（直接替换）、飘散、滚动。
 enum CodeAnimation { off, dust, roll }
 
-/// 应用字体来源。内置字体随安装包提供，系统字体跟随 Android。
-enum AppFontPreference { bundled, system }
-
 class AppPreferences {
   const AppPreferences({
     this.themeMode = ThemeModePreference.system,
-    this.fontPreference = AppFontPreference.bundled,
     this.colorMode = ThemeColorMode.preset,
     this.presetIndex = 0,
     this.customColorValue = 0xFF2563EB,
@@ -41,7 +37,6 @@ class AppPreferences {
   });
 
   final ThemeModePreference themeMode;
-  final AppFontPreference fontPreference;
   final ThemeColorMode colorMode;
   final int presetIndex;
 
@@ -81,7 +76,6 @@ class AppPreferences {
 
   AppPreferences copyWith({
     ThemeModePreference? themeMode,
-    AppFontPreference? fontPreference,
     ThemeColorMode? colorMode,
     int? presetIndex,
     int? customColorValue,
@@ -101,7 +95,6 @@ class AppPreferences {
   }) {
     return AppPreferences(
       themeMode: themeMode ?? this.themeMode,
-      fontPreference: fontPreference ?? this.fontPreference,
       colorMode: colorMode ?? this.colorMode,
       presetIndex: presetIndex ?? this.presetIndex,
       customColorValue: customColorValue ?? this.customColorValue,
@@ -123,7 +116,6 @@ class AppPreferences {
 
   Map<String, Object?> toJson() => <String, Object?>{
     'themeMode': themeMode.name,
-    'fontPreference': fontPreference.name,
     'colorMode': colorMode.name,
     'presetIndex': presetIndex,
     'customColorValue': customColorValue,
@@ -148,11 +140,6 @@ class AppPreferences {
         ThemeModePreference.values,
         json['themeMode'],
         ThemeModePreference.system,
-      ),
-      fontPreference: _enumValue(
-        AppFontPreference.values,
-        json['fontPreference'],
-        AppFontPreference.bundled,
       ),
       colorMode: _enumValue(
         ThemeColorMode.values,

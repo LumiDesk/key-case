@@ -24,6 +24,9 @@
 - **禁止自造同构组件**：需要变体时先给现有组件加参数；只有交互本质不同才新增，
   并同步本文件与测试。
 - **不要用分段控件承载表单单选**：分段控件不属于本项目的组件集。
+- **设置页分两级**：`SettingsPage` 是一级分类入口，二级页在
+  `lib/pages/settings_sections.dart`，统一使用 `KcSubHeader`；行内交互继续复用
+  `KcSettingsRow`、`KcSwitchRow` 与 `KcMenuRow<T>`，不另造设置控件。
 
 ## 1. 页面骨架（`lib/app/common_widgets_scaffold.dart`）
 
@@ -42,7 +45,7 @@
 |---|---|
 | `LetterAvatar` | 首字母头像，颜色按内容哈希稳定 |
 | `KcItemIcon` | 条目图标：品牌图标优先，回落到头像 |
-| `KcCodeCapsule` | 固定宽度验证码胶囊（IBM Plex Mono；可隐藏，点击由令牌行决定揭开/复制） |
+| `KcCodeCapsule` | 固定宽度验证码胶囊（JetBrains Mono 子集；可隐藏，点击由令牌行决定揭开/复制） |
 | `KcAnimatedCode` | 会做换码过渡的验证码文本；`KcCodeEffect` 决定飘散/滚动/淡入/直替 |
 | `KcHiddenOtpCode` | 按等宽验证码排版生成统一尺寸的圆形占位，只绘制几何图形，不渲染数字文本 |
 | `KcCountdownRing` | 倒计时环，最后 5 秒转警示色 |

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keycase/app/models/models.dart';
 import 'package:keycase/pages/settings_page.dart';
+import 'package:keycase/pages/settings_sections.dart';
 
 import 'support/controller_factory.dart';
 import 'support/hosts.dart';
@@ -12,8 +13,96 @@ import 'support/hosts.dart';
 SettingsPage settingsPage() =>
     SettingsPage(onLock: () {}, onOpenTrash: () {}, onOpenSecurity: () {});
 
+Future<void> openCategory(WidgetTester tester, String id) async {
+  final category = find.byKey(ValueKey<String>('settings_open_$id'));
+  await tester.ensureVisible(category);
+  await tester.tap(category);
+  await tester.pumpAndSettle();
+}
+
+Future<void> goBack(WidgetTester tester) async {
+  await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+  await tester.pumpAndSettle();
+}
+
 void main() {
-  testWidgets('回收站副标题显示条数而不是裸数字', (tester) async {
+  testWidgets('设置首页按类别进入二级页，不直接展示具体设置行', (tester) async {
+    final test = makeController();
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+
+    await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+
+    for (final id in <String>[
+      'appearance',
+      'security',
+      'tokens',
+      'icons',
+      'data',
+      'about',
+    ]) {
+      expect(find.byKey(ValueKey<String>('settings_open_$id')), findsOneWidget);
+    }
+    expect(find.text('显示模式'), findsNothing);
+
+    final pages = <(String, Type, String)>[
+      ('appearance', AppearanceSettingsPage, '显示模式'),
+      ('security', SecuritySettingsPage, '修改主密码'),
+      ('tokens', TokenSettingsPage, '换码动画'),
+      ('data', DataBackupSettingsPage, '导出加密备份'),
+      ('about', AboutSettingsPage, 'GitHub'),
+    ];
+    for (final (id, type, representative) in pages) {
+      await openCategory(tester, id);
+      expect(find.byType(type), findsOneWidget);
+      expect(find.text(representative), findsOneWidget);
+      expect(find.byType(SettingsPage), findsNothing);
+      await goBack(tester);
+      expect(find.byType(SettingsPage), findsOneWidget);
+      expect(find.byType(type), findsNothing);
+    }
+    await disposeTestController(tester, test.controller);
+  });
+
+  testWidgets('外观页只包含显示模式、主题色与语言', (tester) async {
+    final test = makeController();
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+
+    await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+    await openCategory(tester, 'appearance');
+
+    expect(find.text('显示模式'), findsOneWidget);
+    expect(find.text('主题色'), findsOneWidget);
+    expect(find.text('语言'), findsOneWidget);
+    expect(find.byIcon(Icons.text_fields_rounded), findsNothing);
+    await disposeTestController(tester, test.controller);
+  });
+
+  testWidgets('安全二级页的立即锁定使用传入回调', (tester) async {
+    final test = makeController();
+    await test.controller.bootstrap();
+    await test.controller.unlock('pw');
+    var locked = false;
+
+    await pumpKcPage(
+      tester,
+      controller: test.controller,
+      page: SettingsPage(
+        onLock: () => locked = true,
+        onOpenTrash: () {},
+        onOpenSecurity: () {},
+      ),
+    );
+    await openCategory(tester, 'security');
+    await tester.tap(find.text('立即锁定'));
+    await tester.pump();
+
+    expect(locked, isTrue);
+    await disposeTestController(tester, test.controller);
+  });
+
+  testWidgets('数据与备份页显示回收站条数', (tester) async {
     final trashed = testLogin(title: '旧账号')
         .copyWith(deletedAt: DateTime.utc(2026, 1, 2));
     final test = makeController(items: <VaultItem>[trashed]);
@@ -21,9 +110,10 @@ void main() {
     await test.controller.unlock('pw');
 
     await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+    await openCategory(tester, 'data');
     await tester.scrollUntilVisible(
       find.text('回收站'),
-      400,
+      300,
       scrollable: find.byType(Scrollable).first,
     );
 
@@ -31,36 +121,34 @@ void main() {
     await disposeTestController(tester, test.controller);
   });
 
-  testWidgets('空回收站显示暂无，关于区包含 GitHub 链接', (tester) async {
+  testWidgets('空回收站显示暂无，关于页包含 GitHub 链接', (tester) async {
     final test = makeController();
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
 
     await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+    await openCategory(tester, 'data');
     await tester.scrollUntilVisible(
-      find.text('GitHub'),
-      400,
+      find.text('回收站'),
+      300,
       scrollable: find.byType(Scrollable).first,
     );
-
     expect(find.text('暂无'), findsOneWidget);
+
+    await goBack(tester);
+    await openCategory(tester, 'about');
     expect(find.text('GitHub'), findsOneWidget);
     expect(find.text('github.com/LumiDesk/keycase'), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 
-  testWidgets('换码动画可切换并写进偏好', (tester) async {
+  testWidgets('令牌页的换码动画可切换并写进偏好', (tester) async {
     final test = makeController();
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
 
     await pumpKcPage(tester, controller: test.controller, page: settingsPage());
-    await tester.scrollUntilVisible(
-      find.text('换码动画'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
+    await openCategory(tester, 'tokens');
     expect(find.text('飘散'), findsOneWidget);
 
     await tester.tap(find.text('换码动画'));
@@ -70,27 +158,6 @@ void main() {
 
     expect(test.controller.preferences.codeAnimation, CodeAnimation.roll);
     expect(find.text('滚动'), findsOneWidget);
-    await disposeTestController(tester, test.controller);
-  });
-
-  testWidgets('应用字体可切换并写进偏好', (tester) async {
-    final test = makeController();
-    await test.controller.bootstrap();
-    await test.controller.unlock('pw');
-
-    await pumpKcPage(tester, controller: test.controller, page: settingsPage());
-    expect(find.text('内置字体'), findsOneWidget);
-
-    await tester.tap(find.text('应用字体'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('系统字体').last);
-    await tester.pumpAndSettle();
-
-    expect(
-      test.controller.preferences.fontPreference,
-      AppFontPreference.system,
-    );
-    expect(find.text('系统字体'), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 
@@ -117,9 +184,10 @@ void main() {
     );
 
     await pumpKcPage(tester, controller: test.controller, page: settingsPage());
+    await openCategory(tester, 'data');
     await tester.scrollUntilVisible(
       find.text('从 Aegis 导入'),
-      400,
+      300,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.tap(find.text('从 Aegis 导入'));

@@ -6,6 +6,7 @@ import 'package:keycase/pages/detail_page.dart';
 import 'package:keycase/pages/editor_page.dart';
 import 'package:keycase/pages/home_page.dart';
 import 'package:keycase/pages/settings_page.dart';
+import 'package:keycase/pages/settings_sections.dart';
 
 import 'support/controller_factory.dart';
 import 'support/hosts.dart';
@@ -35,7 +36,7 @@ Future<KeyCaseController> pumpAt(
 }
 
 void main() {
-  testWidgets('设置页在 360dp + 2x 字号下不溢出', (tester) async {
+  testWidgets('设置一级页与所有二级页在 360dp + 2x 字号下不溢出', (tester) async {
     final controller = await pumpAt(
       tester,
       page: SettingsPage(
@@ -45,6 +46,17 @@ void main() {
       ),
     );
     expect(tester.takeException(), isNull);
+    for (final page in <Widget>[
+      const AppearanceSettingsPage(),
+      SecuritySettingsPage(onLock: () {}, onOpenSecurity: () {}),
+      const TokenSettingsPage(),
+      DataBackupSettingsPage(onOpenTrash: () {}),
+      const AboutSettingsPage(),
+    ]) {
+      await tester.pumpWidget(kcTestApp(controller: controller, home: page));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: '${page.runtimeType}');
+    }
     await disposeTestController(tester, controller);
   });
 

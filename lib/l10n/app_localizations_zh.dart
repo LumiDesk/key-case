@@ -342,16 +342,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsAppearance => '外观';
 
   @override
+  String get settingsAppearanceDesc => '显示模式、主题色与语言';
+
+  @override
   String get settingsTheme => '显示模式';
-
-  @override
-  String get settingsAppFont => '应用字体';
-
-  @override
-  String get fontBundled => '内置字体';
-
-  @override
-  String get fontSystem => '系统字体';
 
   @override
   String get settingsLanguage => '语言';
@@ -402,6 +396,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsSecurity => '安全';
 
   @override
+  String get settingsSecurityDesc => '截屏保护、自动锁定、指纹与主密码';
+
+  @override
   String get settingsSecureScreen => '防止截屏';
 
   @override
@@ -450,6 +447,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsTokens => '令牌';
 
   @override
+  String get settingsTokensDesc => '验证码显示、分组与换码动画';
+
+  @override
   String get settingsShowCodes => '显示验证码';
 
   @override
@@ -495,6 +495,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsData => '数据';
 
   @override
+  String get settingsDataBackup => '数据与备份';
+
+  @override
+  String get settingsDataBackupDesc => '导入导出、自动快照与回收站';
+
+  @override
   String get settingsExport => '导出加密备份';
 
   @override
@@ -514,6 +520,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get settingsAbout => '关于';
+
+  @override
+  String get settingsAboutDesc => '版本、更新、隐私与开源许可';
 
   @override
   String get settingsVersion => '版本';

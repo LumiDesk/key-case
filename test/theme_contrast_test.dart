@@ -46,4 +46,47 @@ void main() {
       expect(kcContrastRatio(foreground, color), greaterThanOrEqualTo(4.5));
     }
   });
+
+  test('开关选中态始终使用白色圆点并保持足够对比度', () {
+    final preferences = <AppPreferences>[
+      const AppPreferences(colorMode: ThemeColorMode.system),
+      for (var i = 0; i < kcAccentPresets.length; i++)
+        AppPreferences(colorMode: ThemeColorMode.preset, presetIndex: i),
+      for (final value in <int>[
+        0xFFFFFFFF,
+        0xFF000000,
+        0xFF808080,
+        0xFFAAAA00,
+        0xFF2563EB,
+      ])
+        AppPreferences(
+          colorMode: ThemeColorMode.custom,
+          customColorValue: value,
+        ),
+    ];
+    const selected = <WidgetState>{WidgetState.selected};
+    for (final brightness in Brightness.values) {
+      for (final item in preferences) {
+        final theme = buildKeyCaseTheme(
+          brightness: brightness,
+          preferences: item,
+        );
+        final thumb = theme.switchTheme.thumbColor?.resolve(selected);
+        final track = theme.switchTheme.trackColor?.resolve(selected);
+
+        expect(thumb, const Color(0xFFFFFFFF), reason: '$brightness $item');
+        expect(track, isNotNull, reason: '$brightness $item');
+        expect(
+          kcContrastRatio(thumb!, track!),
+          greaterThanOrEqualTo(3),
+          reason: '$brightness $item',
+        );
+        expect(
+          kcContrastRatio(track, kcContentSurfaceColor(brightness)),
+          greaterThanOrEqualTo(3),
+          reason: '$brightness $item',
+        );
+      }
+    }
+  });
 }

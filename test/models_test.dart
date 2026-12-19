@@ -12,18 +12,15 @@ void main() {
       const prefs = AppPreferences();
       expect(prefs.secureScreen, isTrue);
       expect(prefs.clipboardAutoClear, isTrue);
-      expect(prefs.fontPreference, AppFontPreference.bundled);
 
       final restored = AppPreferences.fromJson(<String, Object?>{});
       expect(restored.secureScreen, isTrue);
       expect(restored.clipboardAutoClear, isTrue);
-      expect(restored.fontPreference, AppFontPreference.bundled);
     });
 
     test('全部字段 JSON 往返', () {
       const original = AppPreferences(
         themeMode: ThemeModePreference.dark,
-        fontPreference: AppFontPreference.system,
         colorMode: ThemeColorMode.custom,
         presetIndex: 3,
         customColorValue: 0xFF123456,
@@ -45,7 +42,6 @@ void main() {
       final restored = AppPreferences.fromJson(original.toJson());
 
       expect(restored.themeMode, ThemeModePreference.dark);
-      expect(restored.fontPreference, AppFontPreference.system);
       expect(restored.colorMode, ThemeColorMode.custom);
       expect(restored.presetIndex, 3);
       expect(restored.customColorValue, 0xFF123456);
@@ -67,7 +63,6 @@ void main() {
     test('未知枚举值回落到默认值', () {
       final restored = AppPreferences.fromJson(<String, Object?>{
         'themeMode': 'unknown',
-        'fontPreference': 'unknown',
         'colorMode': 'unknown',
         'codeGrouping': 'unknown',
         'codeAnimation': 'unknown',
@@ -75,7 +70,6 @@ void main() {
       });
 
       expect(restored.themeMode, ThemeModePreference.system);
-      expect(restored.fontPreference, AppFontPreference.bundled);
       expect(restored.colorMode, ThemeColorMode.preset);
       expect(restored.codeGrouping, CodeGrouping.auto);
       expect(restored.codeAnimation, CodeAnimation.dust);

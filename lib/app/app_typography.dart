@@ -4,12 +4,14 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import 'logging/app_logger.dart';
 
-/// 随应用打包的 IBM Plex Sans SC 在 Flutter 资源清单里的家族名。
-const String kcBundledFontFamily = 'KeyCasePlex';
-const String kcCodeFontFamily = 'KeyCasePlexMono';
-const String _fontLicenseAsset = 'assets/fonts/LICENSE-IBMPlex.txt';
+/// 验证码专用字体家族名。
+///
+/// 资源是 JetBrains Mono 的子集，只覆盖空格、数字与大写字母；界面文字不指定
+/// 字体家族，跟随 Android 系统字体。
+const String kcCodeFontFamily = 'KeyCaseCode';
+const String _fontLicenseAsset = 'assets/fonts/JetBrainsMono-OFL.txt';
 
-/// 给局部文字指定字重；内置字体注册了 Regular 与 Bold 两个静态字重。
+/// 给局部文字指定字重；验证码字体提供 Regular 与 Bold 两个静态字重。
 TextStyle kcFontWeightStyle(FontWeight weight, {TextStyle? base}) =>
     (base ?? const TextStyle()).copyWith(fontWeight: weight);
 
@@ -18,8 +20,7 @@ void registerBundledFontLicense() {
   LicenseRegistry.addLicense(() async* {
     try {
       final text = await rootBundle.loadString(_fontLicenseAsset);
-      yield LicenseEntryWithLineBreaks(<String>['IBM Plex Sans SC'], text);
-      yield LicenseEntryWithLineBreaks(<String>['IBM Plex Mono'], text);
+      yield LicenseEntryWithLineBreaks(<String>['JetBrains Mono'], text);
     } catch (error) {
       AppLogger.warn('bundled font license missing: $error');
     }
