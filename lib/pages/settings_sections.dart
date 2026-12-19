@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_theme.dart';
@@ -208,7 +209,7 @@ class SecuritySettingsPage extends StatelessWidget {
   }
 
   Future<void> _changePassword(BuildContext context) async {
-    await showDialog<bool>(
+    await showSolidDialog<bool>(
       context: context,
       builder: (_) => const ChangePasswordDialog(),
     );
@@ -551,46 +552,51 @@ class AboutSettingsPage extends StatelessWidget {
       return;
     }
     final info = result.info!;
-    await showDialog<void>(
+    await showSolidDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.updateAvailableTitle),
-        content: Text(
-          '${l10n.updateCurrentVersion}: $kAppVersion\n'
-          '${l10n.updateLatestVersion}: ${info.version}',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.actionClose),
+      builder: (dialogContext) => SolidDialog(
+        title: l10n.updateAvailableTitle,
+        message:
+            '${l10n.updateCurrentVersion}: $kAppVersion\n'
+            '${l10n.updateLatestVersion}: ${info.version}',
+        icon: Icons.system_update_outlined,
+        tone: SolidDialogTone.info,
+        actions: <SolidDialogAction>[
+          SolidDialogAction(
+            label: l10n.actionClose,
+            onPressed: (dialogContext) => Navigator.of(dialogContext).pop(),
           ),
-          FilledButton(
-            onPressed: () async {
+          SolidDialogAction(
+            label: l10n.updateOpenRelease,
+            kind: SolidDialogActionKind.primary,
+            onPressed: (dialogContext) {
               Navigator.of(dialogContext).pop();
-              final uri = Uri.tryParse(info.releaseUrl);
-              if (uri == null) return;
-              try {
-                final launched = await launchUrl(
-                  uri,
-                  mode: LaunchMode.externalApplication,
-                );
-                if (!launched && context.mounted) {
-                  KcFeedbackScope.maybeOf(context)
-                      ?.show(l10n.errorOpenLinkFailed);
-                }
-              } catch (error) {
-                AppLogger.warn('open release failed: $error');
-                if (context.mounted) {
-                  KcFeedbackScope.maybeOf(context)
-                      ?.show(l10n.errorOpenLinkFailed);
-                }
-              }
+              _openRelease(context, info.releaseUrl);
             },
-            child: Text(l10n.updateOpenRelease),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _openRelease(BuildContext context, String releaseUrl) async {
+    final l10n = AppLocalizations.of(context);
+    final uri = Uri.tryParse(releaseUrl);
+    if (uri == null) return;
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
+      }
+    } catch (error) {
+      AppLogger.warn('open release failed: $error');
+      if (context.mounted) {
+        KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
+      }
+    }
   }
 
   void _showPrivacy(BuildContext context) {

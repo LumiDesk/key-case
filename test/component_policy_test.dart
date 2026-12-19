@@ -31,4 +31,21 @@ void main() {
 
     expect(hits, isEmpty, reason: '单选必须走 KcMenuRow / 锚点菜单');
   });
+
+  test('Material Dialog 全部由 LumiDesk SolidDialog 承担', () {
+    final files = dartFiles(Directory('lib'));
+    final hits = <String>[];
+    final materialDialog = RegExp(
+      r'\b(AlertDialog|SimpleDialog|showDialog|showAdaptiveDialog)\b',
+    );
+
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      if (materialDialog.hasMatch(source)) {
+        hits.add(file.path.replaceAll('\\', '/'));
+      }
+    }
+
+    expect(hits, isEmpty, reason: '必须使用 solid_dialog 的 SolidDialog 与统一封装');
+  });
 }

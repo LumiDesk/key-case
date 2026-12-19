@@ -121,6 +121,7 @@ tool/                          # 本地基准等非产品入口
 ### 弹窗与输入
 
 - 页面不得裸写 `showModalBottomSheet`：自定义内容用 `showKcSheet`；确认用 `showKcConfirm`；文本输入用 `showKcTextInput`。
+- 弹窗统一用 `solid_dialog` 的 `SolidDialog` / `showSolidDialog` 和 `sheets.dart` helper，不直接使用 Material `AlertDialog` / `showDialog`。
 - 单选统一使用锚点菜单：`KcMenuRow<T>`（设置/表单行）或外部库的 `AnchoredMenuChoice<T>` / `AnchoredMenuButton`；禁止重新引入底部单选弹层。
 - 图标搜索画廊、取色器这类搜索/调参型面板可以继续用 `showKcSheet`，但它们不是静态单选列表。
 - 取消/未选统一返回 `null`。

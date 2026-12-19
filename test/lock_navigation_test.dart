@@ -11,6 +11,7 @@ import 'package:keycase/pages/auth_pages.dart';
 import 'package:keycase/pages/detail_page.dart';
 import 'package:keycase/pages/editor_page.dart';
 import 'package:keycase/pages/settings_sections.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 
 import 'support/controller_factory.dart';
 import 'support/fakes.dart';
@@ -254,7 +255,7 @@ void main() {
     await tester.tap(find.text('修改主密码'));
     await tester.pumpAndSettle();
 
-    final dialog = find.byType(AlertDialog);
+    final dialog = find.byType(SolidDialog);
     final fields = find.descendant(
       of: dialog,
       matching: find.byType(TextField),

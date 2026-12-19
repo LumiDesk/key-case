@@ -13,7 +13,7 @@
 | 单行/多行文本输入 | `showKcTextInput` |
 | 危险或不可撤销操作确认 | `showKcConfirm` |
 | 搜索、网格、滑条等自定义面板 | `showKcSheet` |
-| 页面内复杂表单（如修改主密码） | 页面自有 `AlertDialog` 或整页，不套单选弹层 |
+| 页面内复杂表单（如修改主密码） | `showSolidDialog` + `SolidDialog` 或整页，不套单选弹层 |
 | 复制到剪贴板 | `copyToClipboard` |
 | 备注等长文本展示 | `KcTextSection` |
 
@@ -23,6 +23,8 @@
   圆角、拖拽把手、安全区与最大宽度。
 - **禁止自造同构组件**：需要变体时先给现有组件加参数；只有交互本质不同才新增，
   并同步本文件与测试。
+- **Dialog 统一用 `solid_dialog`**：通用确认、说明、输入走本节 helper；页面专用表单用
+  `showSolidDialog` + `SolidDialog`。不得直接使用 Material `AlertDialog` / `showDialog`。
 - **不要用分段控件承载表单单选**：分段控件不属于本项目的组件集。
 - **设置页分两级**：`SettingsPage` 是一级分类入口，二级页在
   `lib/pages/settings_sections.dart`，统一使用 `KcSubHeader`；行内交互继续复用
@@ -74,16 +76,17 @@
 
 | 入口 | 用途 |
 |---|---|
-| `showKcSheet<T>` | 统一底部弹层（圆角、拖拽把手、安全区、最大宽度） |
-| `showKcConfirm` | 二次确认，`destructive: true` 用于危险操作 |
-| `showKcTextInput` | 单行/多行文本输入，取消返回 `null` |
-| `showKcInfo` | 信息对话框（隐私/说明），与确认框共用表面与圆角 |
+| `showKcSheet<T>` | 仅用于动态选择/调参内容的统一底部弹层（圆角、拖拽把手、安全区、最大宽度） |
+| `showKcConfirm` | 基于 `SolidDialog` 的二次确认；`destructive: true` 用于危险操作 |
+| `showKcTextInput` | 基于 `SolidDialog` 的单行/多行文本输入；支持隐藏字符，返回原始文本，取消返回 `null` |
+| `showKcInfo` | 基于 `SolidDialog` 的信息框（隐私/说明），传入应用本地化关闭文案 |
 | `copyToClipboard` | 复制 + 轻反馈；默认 60 秒后清除仍匹配的内容 |
 
 排序、设置项、令牌参数等 2–8 项静态单选直接使用 `KcMenuRow<T>`；视觉令牌在
 `buildKeyCaseTheme()` 里通过 `AnchoredMenuThemeData` 桥接，页面不覆写颜色与圆角。
-`showKcSheet` 只用于自定义内容（图标搜索画廊、取色器、文本输入），不能拿它承载
-简单的选项列表。
+`showKcSheet` 只用于动态选择/调参内容（图标搜索画廊、取色器、远端备份等动态列表），
+不能拿它承载简单的选项列表。`solid_dialog` 的主题通过 `SolidDialogThemeData` 由
+`buildKeyCaseTheme` 桥接；破坏性按钮的前景由 `showKcConfirm` 局部校正，保证对比度。
 
 ## 5. 领域组件
 

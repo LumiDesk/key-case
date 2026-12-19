@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:anchored_menu/anchored_menu.dart';
 import 'package:flutter/material.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 
+import 'app_typography.dart';
 import 'models/models.dart';
 
 // 画布与内容基色：一律不透明实色，不做玻璃/模糊/渐变。
@@ -319,6 +321,35 @@ ThemeData buildKeyCaseTheme({
         panelBorderRadius: BorderRadius.circular(kcRadiusXl),
         itemBorderRadius: BorderRadius.circular(kcRadiusLg),
         minWidth: 168,
+      ),
+      SolidDialogThemeData(
+        surfaceColor: kcElevatedSurfaceColor(brightness),
+        borderColor: isDark ? Colors.white.withValues(alpha: 0.12) : kcLine,
+        infoColor: colorScheme.primary,
+        warningColor: kcSemanticFor(brightness, kcWarning),
+        dangerColor: kcSemanticFor(brightness, kcDanger),
+        inputFillColor: isDark ? kcCanvasDark : kcCanvasLight,
+        inputBorderColor: isDark
+            ? Colors.white.withValues(alpha: 0.12)
+            : kcLine,
+        barrierColor: Colors.black.withValues(alpha: 0.42),
+        titleStyle: kcFontWeightStyle(
+          FontWeight.w800,
+          base: textTheme.titleMedium?.copyWith(fontSize: 18, height: 1.25),
+        ),
+        messageStyle: textTheme.bodyMedium?.copyWith(
+          height: 1.5,
+          color: colorScheme.onSurface.withValues(alpha: 0.72),
+        ),
+        actionTextStyle: kcFontWeightStyle(
+          FontWeight.w700,
+          base: textTheme.labelLarge?.copyWith(fontSize: 15),
+        ),
+        panelBorderRadius: BorderRadius.circular(kcRadiusXl),
+        actionBorderRadius: BorderRadius.circular(kcRadiusMd),
+        inputBorderRadius: BorderRadius.circular(kcRadiusMd),
+        maxWidth: 360,
+        maxHeightFactor: 0.82,
       ),
     ],
   );
