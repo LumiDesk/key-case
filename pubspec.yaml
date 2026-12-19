@@ -40,6 +40,8 @@ dependencies:
   url_launcher: ^6.3.3
   pointycastle: ^4.0.0
   image_picker: ^1.2.4
+  solid_dialog: 0.1.1
+  xml: 7.0.1
 
 dev_dependencies:
   flutter_test:

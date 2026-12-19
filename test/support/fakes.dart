@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,6 +10,10 @@ import 'package:keycase/app/platform/native_bridge.dart';
 import 'package:keycase/app/vault/backup_service.dart';
 import 'package:keycase/app/vault/vault_container.dart';
 import 'package:keycase/app/vault/vault_repository.dart';
+import 'package:keycase/app/webdav/webdav_backup_service.dart';
+import 'package:keycase/app/webdav/webdav_client.dart';
+import 'package:keycase/app/webdav/webdav_credential_store.dart';
+import 'package:keycase/app/webdav/webdav_models.dart';
 
 UnlockedVault testSession(VaultData data) {
   return UnlockedVault(
@@ -147,12 +152,15 @@ class FakePreferencesStore extends PreferencesStore {
 
   AppPreferences value;
   int saveCount = 0;
+  Object? saveError;
 
   @override
   Future<AppPreferences> load() async => value;
 
   @override
   Future<void> save(AppPreferences preferences) async {
+    final error = saveError;
+    if (error != null) throw error;
     value = preferences;
     saveCount++;
   }
@@ -251,6 +259,27 @@ class FakeNativeBridge extends NativeBridge {
     backupFiles = backupFiles.where((name) => !names.contains(name)).toList();
     return true;
   }
+
+  String? webdavCredentials;
+  bool webdavStoreResult = true;
+  bool webdavClearResult = true;
+
+  @override
+  Future<bool> storeWebDavCredentials(String payload) async {
+    if (!webdavStoreResult) return false;
+    webdavCredentials = payload;
+    return true;
+  }
+
+  @override
+  Future<String?> readWebDavCredentials() async => webdavCredentials;
+
+  @override
+  Future<bool> clearWebDavCredentials() async {
+    if (!webdavClearResult) return false;
+    webdavCredentials = null;
+    return true;
+  }
 }
 
 class FakeBiometricAuth extends BiometricAuth {
@@ -318,4 +347,141 @@ class FakeBackupService extends BackupService {
     required String label,
     required List<String> extensions,
   }) async => importBytes;
+}
+
+class FakeWebDavCredentialStore extends WebDavCredentialStore {
+  FakeWebDavCredentialStore() : super(bridge: FakeNativeBridge());
+
+  String? payload;
+  bool writeResult = true;
+  bool clearResult = true;
+  Object? readError;
+  int writeCount = 0;
+  int clearCount = 0;
+
+  @override
+  Future<String?> read() async {
+    final error = readError;
+    if (error != null) throw error;
+    return payload;
+  }
+
+  @override
+  Future<bool> write(String value) async {
+    writeCount++;
+    if (!writeResult) return false;
+    payload = value;
+    return true;
+  }
+
+  @override
+  Future<bool> clear() async {
+    clearCount++;
+    if (!clearResult) return false;
+    payload = null;
+    return true;
+  }
+}
+
+class FakeWebDavBackupService extends WebDavBackupService {
+  WebDavErrorCode? testError;
+  WebDavErrorCode? listError;
+  WebDavErrorCode? uploadError;
+  WebDavErrorCode? downloadError;
+  int testCalls = 0;
+  int listCalls = 0;
+  final List<FakeWebDavUpload> uploads = <FakeWebDavUpload>[];
+  final List<WebDavConnection> connections = <WebDavConnection>[];
+  List<WebDavRemoteBackup> backups = <WebDavRemoteBackup>[];
+  Uint8List downloadBytes = Uint8List.fromList(<int>[1, 2, 3]);
+  bool cleanupWarning = false;
+  DateTime uploadedAt = DateTime.utc(2026, 12, 19, 13, 0);
+  Completer<void>? uploadGate;
+  int downloadCalls = 0;
+
+  @override
+  Future<void> testConnection(
+    WebDavConnection connection, {
+    WebDavCancelToken? token,
+  }) async {
+    testCalls++;
+    connections.add(connection);
+    final error = testError;
+    if (error != null) throw WebDavException(error);
+  }
+
+  @override
+  Future<List<WebDavRemoteBackup>> listBackups(
+    WebDavConnection connection, {
+    WebDavCancelToken? token,
+  }) async {
+    listCalls++;
+    connections.add(connection);
+    token?.throwIfCancelled();
+    final error = listError;
+    if (error != null) throw WebDavException(error);
+    return List<WebDavRemoteBackup>.from(backups);
+  }
+
+  @override
+  Future<WebDavUploadResult> upload(
+    WebDavConnection connection,
+    Uint8List bytes, {
+    required WebDavUploadKind kind,
+    required String scope,
+    WebDavCancelToken? token,
+  }) async {
+    uploads.add(
+      FakeWebDavUpload(
+        connection: connection,
+        bytes: Uint8List.fromList(bytes),
+        kind: kind,
+        scope: scope,
+      ),
+    );
+    final gate = uploadGate;
+    if (gate != null) await gate.future;
+    token?.throwIfCancelled();
+    final error = uploadError;
+    if (error != null) throw WebDavException(error);
+    final suffix = uploads.length.toRadixString(16).padLeft(8, '0');
+    final fileName = kind == WebDavUploadKind.automatic
+        ? buildAutomaticWebDavBackupName(scope, uploadedAt, suffix)
+        : buildManualWebDavBackupName(uploadedAt, suffix);
+    return WebDavUploadResult(
+      fileName: fileName,
+      uploadedAt: uploadedAt,
+      cleanupWarning: cleanupWarning,
+    );
+  }
+
+  @override
+  Future<Uint8List> download(
+    WebDavConnection connection,
+    WebDavRemoteBackup backup, {
+    WebDavCancelToken? token,
+    void Function(int received, int? total)? onProgress,
+  }) async {
+    downloadCalls++;
+    connections.add(connection);
+    token?.throwIfCancelled();
+    final error = downloadError;
+    if (error != null) throw WebDavException(error);
+    onProgress?.call(downloadBytes.length, downloadBytes.length);
+    return Uint8List.fromList(downloadBytes);
+  }
+}
+
+class FakeWebDavUpload {
+  const FakeWebDavUpload({
+    required this.connection,
+    required this.bytes,
+    required this.kind,
+    required this.scope,
+  });
+
+  final WebDavConnection connection;
+  final Uint8List bytes;
+  final WebDavUploadKind kind;
+  final String scope;
 }

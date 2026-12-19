@@ -13,7 +13,7 @@
 | 单行/多行文本输入 | `showKcTextInput` |
 | 危险或不可撤销操作确认 | `showKcConfirm` |
 | 搜索、网格、滑条等自定义面板 | `showKcSheet` |
-| 页面内复杂表单（如修改主密码） | 页面自有 `AlertDialog` 或整页，不套单选弹层 |
+| 页面内复杂表单（如修改主密码） | `showSolidDialog` + `SolidDialog` 或整页，不套单选弹层 |
 | 复制到剪贴板 | `copyToClipboard` |
 | 备注等长文本展示 | `KcTextSection` |
 
@@ -23,6 +23,8 @@
   圆角、拖拽把手、安全区与最大宽度。
 - **禁止自造同构组件**：需要变体时先给现有组件加参数；只有交互本质不同才新增，
   并同步本文件与测试。
+- **Dialog 统一用 `solid_dialog`**：通用确认、说明、输入走本节 helper；页面专用表单用
+  `showSolidDialog` + `SolidDialog`。不得直接使用 Material `AlertDialog` / `showDialog`。
 - **不要用分段控件承载表单单选**：分段控件不属于本项目的组件集。
 - **设置页分两级**：`SettingsPage` 是一级分类入口，二级页在
   `lib/pages/settings_sections.dart`，统一使用 `KcSubHeader`；行内交互继续复用
@@ -36,6 +38,7 @@
 | `KcCard` | 内容卡片：16 圆角、细描边、默认内边距 14×12、可选 `onTap` |
 | `KcHeader` | 根页面头：标题 + 副标题 + 右侧动作，固定 56dp |
 | `KcSubHeader` | 二级页头：返回按钮 + 标题 + 动作 |
+| `KcSettingsSubpage` | 设置二级页骨架：`KcSubHeader` + 可滚动设置内容（统一 Scaffold/SafeArea/KcPage） |
 | `KcSectionLabel` | 卡片外的分组标签 |
 | `KcEmptyState` | 空态：圆形图标 + 标题 + 说明 + 可选主操作 |
 
@@ -74,16 +77,19 @@
 
 | 入口 | 用途 |
 |---|---|
-| `showKcSheet<T>` | 统一底部弹层（圆角、拖拽把手、安全区、最大宽度） |
-| `showKcConfirm` | 二次确认，`destructive: true` 用于危险操作 |
-| `showKcTextInput` | 单行/多行文本输入，取消返回 `null` |
-| `showKcInfo` | 信息对话框（隐私/说明），与确认框共用表面与圆角 |
+| `showKcSheet<T>` | 仅用于动态选择/调参内容的统一底部弹层（圆角、拖拽把手、安全区、最大宽度） |
+| `showKcConfirm` | 基于 `SolidDialog` 的二次确认；`destructive: true` 用于危险操作 |
+| `showKcTextInput` | 基于 `SolidDialog` 的单行/多行文本输入；支持隐藏字符，返回原始文本，取消返回 `null` |
+| `showKcInfo` | 基于 `SolidDialog` 的信息框（隐私/说明），传入应用本地化关闭文案 |
+| `runWithKcLoadingDialog<T>` | 不可取消的阻塞加载框，按路由身份关闭，返回任务结果 |
+| `runWithKcProgressDialog<T>` | 可取消的阻塞进度框；取消只调用 `onCancel`，任务收尾后按路由身份关闭 |
 | `copyToClipboard` | 复制 + 轻反馈；默认 60 秒后清除仍匹配的内容 |
 
 排序、设置项、令牌参数等 2–8 项静态单选直接使用 `KcMenuRow<T>`；视觉令牌在
 `buildKeyCaseTheme()` 里通过 `AnchoredMenuThemeData` 桥接，页面不覆写颜色与圆角。
-`showKcSheet` 只用于自定义内容（图标搜索画廊、取色器、文本输入），不能拿它承载
-简单的选项列表。
+`showKcSheet` 只用于动态选择/调参内容（图标搜索画廊、取色器、远端备份等动态列表），
+不能拿它承载简单的选项列表。`solid_dialog` 的主题通过 `SolidDialogThemeData` 由
+`buildKeyCaseTheme` 桥接；破坏性按钮的前景由 `showKcConfirm` 局部校正，保证对比度。
 
 ## 5. 领域组件
 
@@ -95,6 +101,10 @@
 | `KcBrandIcon` | `lib/app/icons/brand_icon.dart` | 品牌 SVG 渲染；全彩包自动垫浅色底板 |
 | `KcIconGrid` | `lib/app/common_widgets_display.dart` | 图标网格：图标 + 名称 + 风格标签；选择器与图标库共用，`keyPrefix` 决定格子 key |
 | `KcFeedbackHost` | `lib/app/feedback.dart` | 根级轻反馈宿主 |
+
+WebDAV 相关页面：`WebDavSettingsPage`（`lib/pages/webdav_settings_page.dart`）、
+`WebDavRestorePage`（`webdav_restore_page.dart`，支持 `transient` 认证页临时连接）、
+`showWebDavConfigDialog`（`webdav_config_dialog.dart`，测试通过才可保存，密码不回填）。
 
 ## 6. 纯函数
 
@@ -109,6 +119,8 @@
 | `normalizeUrl` / `displayUrl` | `lib/app/util/url_tools.dart` | 网址校验 |
 | `generatePassword` | `lib/app/util/password_generator.dart` | 随机密码 |
 | `formatDateTime` / `formatDate` / `formatRelative` | `lib/app/util/date_format.dart` | 日期与相对时间格式化，全部走 l10n |
+| `WebDavEndpoint.normalize` / `isPrivateOrLocalHost` | `lib/app/webdav/webdav_models.dart` | 集合 URL 规范化、私网 HTTP 主机判定与传输策略 |
+| `parseWebDavPropfind` / `webDavBackupsToPrune` | `webdav_client.dart` / `webdav_models.dart` | DAV multistatus 解析、按 scope/时间选择待清理自动备份 |
 | `normalizeIconKey` | `lib/app/icons/icon_packs.dart` | 图标匹配规范化（小写 + 去非字母数字） |
 | `kcCodeEffectOf` | `lib/app/common_widgets_display.dart` | 把偏好里的 `CodeAnimation` 映射成 `KcCodeEffect` |
 | `compareVersions` | `lib/app/update/update_checker.dart` | 语义化版本比较 |

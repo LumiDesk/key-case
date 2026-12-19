@@ -11,6 +11,9 @@
 | 页面与组件 | 解锁页自动指纹、验证码隐藏/揭开与几何布局、速拨展开/收起点击策略、锚点菜单、搜索、详情收藏与备注、设置分类导航与二级页、编辑、系统返回确认、扫码预填与畸形链接、锁定后回到原页面、锁屏期间异步保存不弹掉锁屏、揭开的密码锁后重置、改密错误、Aegis 取消、列表排序、剪贴板重复复制计时、主色与开关对比度、精简验证码字体资源、图标选择器/图标库/多包匹配、英文复数 | `test/*_test.dart`、`test/lock_navigation_test.dart`、`test/list_sort_test.dart`、`test/clipboard_test.dart`、`test/theme_contrast_test.dart`、`test/app_typography_test.dart`、`test/icon_pack_test.dart` |
 | 布局 | 360dp + 2x 字号无溢出（设置一级/二级页、首页、登录/令牌详情、编辑页长备注） | `test/layout_test.dart` |
 | 组件策略 | 禁止底部单选弹层、禁止分段单选控件、禁止 `sheets.dart` 之外的裸弹层 | `test/component_policy_test.dart` |
+| 弹窗 | SolidDialog 主题/对比度、确认/说明/原始文本输入、密码隐藏、多行、取消语义 | `test/dialog_components_test.dart`、`test/theme_contrast_test.dart`、`test/component_policy_test.dart` |
+| WebDAV 协议与策略 | 集合 URL/私网 HTTP、严格文件名校验与轮转、PROPFIND 多命名空间解析、loopback 假服务器上的 MKCOL/PROPFIND/PUT/GET/DELETE、Basic 头、401/404/409/412/重定向、chunked 超限、取消与超时 | `test/webdav_endpoint_test.dart`、`test/webdav_client_test.dart` |
+| WebDAV 状态与 UI | 配置测试/保存/回滚、无明文偏好、Keystore 端口、pending 合并与最新 revision、锁定取消与解锁重传、失败暂停/手动恢复、断开/删除清理、临时连接恢复、配置弹窗与恢复列表 | `test/webdav_controller_test.dart`、`test/webdav_ui_test.dart` |
 
 ```bash
 dart format --output=none --set-exit-if-changed .
@@ -57,3 +60,15 @@ flutter test --coverage
 - 锁定竞态：保存瞬间按 Home/锁屏，回来必须要求解锁，且没有数据回写或会话复活。
 - 尺寸：360dp + 2.0 字号下设置一级/二级页、首页、编辑、登录与令牌详情、回收站无溢出，长备注不裁切。
 - release APK（R8）：安装后跑完整主链路与扫码/备份。
+- SolidDialog：逐一检查删除/清空回收站/丢弃编辑的确认，备份/Aegis 密码输入，多行迁移链接，
+  改密错误与更新提示；明暗/主题色、360dp×2x、键盘弹起、返回键、遮罩取消，危险按钮前景可读。
+- WebDAV 连接：真实服务器测错误账号、错误路径、只读目录、正确配置；测试真的写入并删除探针；
+  重启后配置保留；HTTPS 证书错误拒绝且无绕过；私网 HTTP 必须出现警告并确认，改 URL 后要重新
+  确认，公网 HTTP 在本地拒绝且无网络请求。
+- WebDAV 备份/恢复：手动上传后服务器出现 `.kcbak`；自动上传随数据修改/收藏/HOTP 计数触发，
+  上传中连续修改只补传最新；锁定/后台期间没有新上传，解锁后恢复 pending；断网失败在设置页
+  可见并可重试；自动轮转只删同 scope 最旧自动备份，手动与其它 scope/库保留；上传成功但清理
+  失败显示警告。设置页从列表恢复、取消下载、错误密码不替换、成功恢复关闭指纹并重置 scope；
+  首次安装/无库/锁定认证页可临时输入连接恢复并进入主界面。
+- WebDAV 安全：检查偏好无 URL/账号/密码，logcat 无凭据/请求头/正文/备份密码；断开与删除库
+  清除 Keystore 凭据；卸载/清数据后恢复需重新输入连接。

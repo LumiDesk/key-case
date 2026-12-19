@@ -116,7 +116,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get homeTitle => 'Home';
 
   @override
-  String get homeSubtitle => 'Local vault · this device only';
+  String get homeSubtitle => 'Local vault · optional encrypted WebDAV backup';
 
   @override
   String get homeOverview => 'Vault overview';
@@ -513,7 +513,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsDataBackup => 'Data and backup';
 
   @override
-  String get settingsDataBackupDesc => 'Import, export, snapshots, and trash';
+  String get settingsDataBackupDesc =>
+      'Import, export, snapshots, WebDAV, and trash';
 
   @override
   String get settingsExport => 'Export encrypted backup';
@@ -555,7 +556,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsPrivacyBody =>
-      'KeyCase uploads nothing: no account, no sync, no analytics. Everything lives in the encrypted container on this device.';
+      'KeyCase has no account, cloud sync, or analytics. Entries live in the encrypted container on this device. Network access is used only for update checks you request and for backups you upload to a WebDAV folder you configure. WebDAV uploads are always encrypted .kcbak containers.';
 
   @override
   String get settingsGithub => 'GitHub';
@@ -575,7 +576,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsDeleteVaultMessage =>
-      'This cannot be undone and there is no cloud copy. Export a backup first.';
+      'This cannot be undone. It deletes the local vault and clears WebDAV credentials and automatic upload settings; encrypted backups on the server are not deleted.';
 
   @override
   String get securityTitle => 'Security center';
@@ -1004,4 +1005,284 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorBackupRotationFailed =>
       'Snapshot saved, but old backups could not be cleaned up';
+
+  @override
+  String get errorWebdavNotConfigured => 'Configure WebDAV backup first';
+
+  @override
+  String get errorWebdavInvalidUrl =>
+      'Invalid WebDAV URL. Enter a collection URL starting with https://';
+
+  @override
+  String get errorWebdavInsecureUrl =>
+      'Public addresses must use HTTPS. HTTP is limited to local or private-network hosts.';
+
+  @override
+  String get errorWebdavHttpNotConfirmed =>
+      'Confirm the risk before using HTTP';
+
+  @override
+  String get errorWebdavCredentials =>
+      'Enter a valid WebDAV username and app password';
+
+  @override
+  String get errorWebdavUnauthorized =>
+      'WebDAV authentication failed. Check the username and app password.';
+
+  @override
+  String get errorWebdavForbidden =>
+      'This WebDAV account cannot access that folder';
+
+  @override
+  String get errorWebdavNotFound =>
+      'WebDAV path not found. Check the server URL.';
+
+  @override
+  String get errorWebdavServer =>
+      'The WebDAV server returned an error. Try again later.';
+
+  @override
+  String get errorWebdavNetwork =>
+      'Cannot reach the WebDAV server. Check the network and URL.';
+
+  @override
+  String get errorWebdavTimeout =>
+      'The WebDAV request timed out. Check the network and try again.';
+
+  @override
+  String get errorWebdavTls =>
+      'HTTPS certificate verification failed. Check the server certificate.';
+
+  @override
+  String get errorWebdavResponseTooLarge =>
+      'The WebDAV response was too large and reading stopped';
+
+  @override
+  String get errorWebdavInvalidResponse =>
+      'The WebDAV server returned an unrecognized response';
+
+  @override
+  String get errorWebdavNotBackup =>
+      'This is not a valid KeyCase encrypted backup';
+
+  @override
+  String get errorWebdavCredentialsUnavailable =>
+      'WebDAV credentials are unavailable. Configure the connection again.';
+
+  @override
+  String get errorWebdavBusy =>
+      'Another WebDAV operation is in progress. Wait and try again.';
+
+  @override
+  String get errorWebdavCancelled => 'WebDAV operation cancelled';
+
+  @override
+  String get errorWebdavFailed => 'WebDAV operation failed';
+
+  @override
+  String get noticeWebdavSaved => 'WebDAV configuration saved';
+
+  @override
+  String get noticeWebdavDisconnected => 'WebDAV disconnected';
+
+  @override
+  String get noticeWebdavUploaded => 'Encrypted backup uploaded';
+
+  @override
+  String get noticeWebdavUploadedCleanupWarning =>
+      'Encrypted backup uploaded, but some old backups were not cleaned up';
+
+  @override
+  String get settingsWebdav => 'WebDAV backup';
+
+  @override
+  String get webdavConfigured => 'Configured';
+
+  @override
+  String get webdavNotConfigured => 'Not configured';
+
+  @override
+  String get webdavCredentialBadge =>
+      'Credentials unavailable; configure again';
+
+  @override
+  String get webdavPageTitle => 'WebDAV backup';
+
+  @override
+  String get webdavConnectionSection => 'Connection';
+
+  @override
+  String get webdavBackupSection => 'Backup';
+
+  @override
+  String get webdavRestoreSection => 'Restore';
+
+  @override
+  String get webdavServerAndAccount => 'Server and account';
+
+  @override
+  String get webdavTapToConfigure => 'Tap to configure';
+
+  @override
+  String get webdavEditConnection => 'Edit connection';
+
+  @override
+  String get webdavDisconnect => 'Disconnect WebDAV';
+
+  @override
+  String get webdavDisconnectTitle => 'Disconnect WebDAV?';
+
+  @override
+  String get webdavDisconnectMessage =>
+      'Automatic upload will stop and saved WebDAV credentials will be removed from this device. Encrypted backups on the server will not be deleted.';
+
+  @override
+  String get webdavAutoUpload => 'Automatic upload';
+
+  @override
+  String get webdavAutoUploadDesc =>
+      'Upload after saving while KeyCase is running and the vault is unlocked';
+
+  @override
+  String get webdavAutoUploadPaused =>
+      'Automatic upload is paused. Edit the connection or upload manually.';
+
+  @override
+  String get webdavPending => 'Changes waiting to upload';
+
+  @override
+  String get webdavUploading => 'Uploading an automatic backup…';
+
+  @override
+  String get webdavUploadNow => 'Upload now';
+
+  @override
+  String get webdavUploadNowDesc =>
+      'Upload one encrypted backup of the current vault; manual backups are never pruned';
+
+  @override
+  String get webdavLastUpload => 'Last upload';
+
+  @override
+  String get webdavNeverUploaded => 'Never uploaded';
+
+  @override
+  String webdavLastUploadFailed(String error) {
+    return 'Last upload failed: $error';
+  }
+
+  @override
+  String get webdavCleanupWarning =>
+      'Uploaded, but some old automatic backups were not cleaned up';
+
+  @override
+  String get webdavRestore => 'Restore from WebDAV';
+
+  @override
+  String get webdavRestoreDesc =>
+      'Choose an encrypted backup on the server and replace this vault';
+
+  @override
+  String get webdavNote =>
+      'Only encrypted .kcbak containers are uploaded. Automatic backups retain the latest 10 for this vault. After changing the master password, older backups still need the password used at the time.';
+
+  @override
+  String get webdavServerUrl => 'Server URL';
+
+  @override
+  String get webdavServerUrlHint => 'https://dav.example.com/dav/';
+
+  @override
+  String get webdavUsername => 'Username';
+
+  @override
+  String get webdavPassword => 'App password';
+
+  @override
+  String get webdavPasswordKeepHint => 'Leave blank to keep the saved password';
+
+  @override
+  String get webdavAppFolderNote =>
+      'Backups are saved in a KeyCase folder under this URL.';
+
+  @override
+  String get webdavTestConnection => 'Test connection';
+
+  @override
+  String get webdavTesting => 'Testing connection…';
+
+  @override
+  String get webdavTestOk => 'Connection works. You can save now.';
+
+  @override
+  String get webdavTestRequired =>
+      'Test the connection successfully before saving';
+
+  @override
+  String get webdavHttpWarning =>
+      'This address uses unencrypted HTTP. The username and app password will cross the local network in clear text. Use it only on a trusted network.';
+
+  @override
+  String get webdavHttpConfirmTitle => 'Use an unencrypted HTTP connection?';
+
+  @override
+  String get webdavHttpConfirmMessage =>
+      'Other people on the same local network may see your WebDAV username and app password. HTTPS is strongly preferred.';
+
+  @override
+  String get webdavHttpConfirmAction => 'Continue anyway';
+
+  @override
+  String get webdavConfigTitle => 'Configure WebDAV';
+
+  @override
+  String get webdavRestoreTitle => 'Restore from WebDAV';
+
+  @override
+  String get webdavRestoreLoading => 'Loading WebDAV backups…';
+
+  @override
+  String get webdavRestoreEmpty =>
+      'No KeyCase encrypted backups found on WebDAV';
+
+  @override
+  String get webdavRestoreEmptyDesc =>
+      'Upload a backup first, or check that the configured folder is correct.';
+
+  @override
+  String get webdavRestoreRefresh => 'Refresh';
+
+  @override
+  String get webdavRestoreDownloading => 'Downloading backup…';
+
+  @override
+  String get webdavRestoreConfirmTitle =>
+      'Replace this vault with this backup?';
+
+  @override
+  String webdavRestoreConfirmMessage(String name) {
+    return 'This will replace the local vault with $name and disable biometric unlock. Continue?';
+  }
+
+  @override
+  String get webdavAutoLabel => 'Automatic backup';
+
+  @override
+  String get webdavManualLabel => 'Manual upload';
+
+  @override
+  String get webdavRestorePickTitle => 'Choose a backup';
+
+  @override
+  String get webdavAuthTransientNote =>
+      'Connection details entered here are used only for this restore and are not saved on the device.';
+
+  @override
+  String get webdavRestoreNeedConnection => 'Connect to a WebDAV server first';
+
+  @override
+  String get webdavUploadProgress => 'Uploading to WebDAV…';
+
+  @override
+  String get webdavCancelledNotice => 'WebDAV operation cancelled';
 }

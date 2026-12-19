@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app/app_theme.dart';
@@ -14,6 +15,7 @@ import '../l10n/app_localizations.dart';
 import 'change_password_dialog.dart';
 import 'color_picker_sheet.dart';
 import 'sheets.dart';
+import 'webdav_settings_page.dart';
 
 /// 外观设置：显示模式、主题色与语言。
 class AppearanceSettingsPage extends StatelessWidget {
@@ -25,7 +27,7 @@ class AppearanceSettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsAppearance,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -141,7 +143,7 @@ class SecuritySettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsSecurity,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -208,7 +210,7 @@ class SecuritySettingsPage extends StatelessWidget {
   }
 
   Future<void> _changePassword(BuildContext context) async {
-    await showDialog<bool>(
+    await showSolidDialog<bool>(
       context: context,
       builder: (_) => const ChangePasswordDialog(),
     );
@@ -225,7 +227,7 @@ class TokenSettingsPage extends StatelessWidget {
     final preferences = controller.preferences;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsTokens,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -297,7 +299,7 @@ class DataBackupSettingsPage extends StatelessWidget {
     final state = controller.state;
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsDataBackup,
       children: <Widget>[
         KcSectionLabel(l10n.settingsData),
@@ -381,6 +383,22 @@ class DataBackupSettingsPage extends StatelessWidget {
             title: l10n.settingsBackupNow,
             subtitle: l10n.settingsBackupNowDesc,
             onTap: controller.backupNow,
+          ),
+          const KcRowDivider(),
+          KcSettingsRow(
+            key: const ValueKey<String>('settings_webdav'),
+            icon: Icons.cloud_outlined,
+            title: l10n.settingsWebdav,
+            subtitle: !preferences.webdavConfigured
+                ? l10n.webdavNotConfigured
+                : state.webdavCredentialUnavailable
+                ? l10n.webdavCredentialBadge
+                : l10n.webdavConfigured,
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const WebDavSettingsPage(),
+              ),
+            ),
           ),
         ]),
         KcSectionLabel(l10n.settingsDanger),
@@ -478,7 +496,7 @@ class AboutSettingsPage extends StatelessWidget {
     final controller = KeyCaseScope.of(context);
     final l10n = AppLocalizations.of(context);
 
-    return _SettingsSubpage(
+    return KcSettingsSubpage(
       title: l10n.settingsAbout,
       children: <Widget>[
         const SizedBox(height: 8),
@@ -551,46 +569,51 @@ class AboutSettingsPage extends StatelessWidget {
       return;
     }
     final info = result.info!;
-    await showDialog<void>(
+    await showSolidDialog<void>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.updateAvailableTitle),
-        content: Text(
-          '${l10n.updateCurrentVersion}: $kAppVersion\n'
-          '${l10n.updateLatestVersion}: ${info.version}',
-        ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(l10n.actionClose),
+      builder: (dialogContext) => SolidDialog(
+        title: l10n.updateAvailableTitle,
+        message:
+            '${l10n.updateCurrentVersion}: $kAppVersion\n'
+            '${l10n.updateLatestVersion}: ${info.version}',
+        icon: Icons.system_update_outlined,
+        tone: SolidDialogTone.info,
+        actions: <SolidDialogAction>[
+          SolidDialogAction(
+            label: l10n.actionClose,
+            onPressed: (dialogContext) => Navigator.of(dialogContext).pop(),
           ),
-          FilledButton(
-            onPressed: () async {
+          SolidDialogAction(
+            label: l10n.updateOpenRelease,
+            kind: SolidDialogActionKind.primary,
+            onPressed: (dialogContext) {
               Navigator.of(dialogContext).pop();
-              final uri = Uri.tryParse(info.releaseUrl);
-              if (uri == null) return;
-              try {
-                final launched = await launchUrl(
-                  uri,
-                  mode: LaunchMode.externalApplication,
-                );
-                if (!launched && context.mounted) {
-                  KcFeedbackScope.maybeOf(context)
-                      ?.show(l10n.errorOpenLinkFailed);
-                }
-              } catch (error) {
-                AppLogger.warn('open release failed: $error');
-                if (context.mounted) {
-                  KcFeedbackScope.maybeOf(context)
-                      ?.show(l10n.errorOpenLinkFailed);
-                }
-              }
+              _openRelease(context, info.releaseUrl);
             },
-            child: Text(l10n.updateOpenRelease),
           ),
         ],
       ),
     );
+  }
+
+  Future<void> _openRelease(BuildContext context, String releaseUrl) async {
+    final l10n = AppLocalizations.of(context);
+    final uri = Uri.tryParse(releaseUrl);
+    if (uri == null) return;
+    try {
+      final launched = await launchUrl(
+        uri,
+        mode: LaunchMode.externalApplication,
+      );
+      if (!launched && context.mounted) {
+        KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
+      }
+    } catch (error) {
+      AppLogger.warn('open release failed: $error');
+      if (context.mounted) {
+        KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
+      }
+    }
   }
 
   void _showPrivacy(BuildContext context) {
@@ -619,37 +642,6 @@ class AboutSettingsPage extends StatelessWidget {
         KcFeedbackScope.maybeOf(context)?.show(l10n.errorOpenLinkFailed);
       }
     }
-  }
-}
-
-class _SettingsSubpage extends StatelessWidget {
-  const _SettingsSubpage({required this.title, required this.children});
-
-  final String title;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: SafeArea(
-        child: KcPage(
-          child: Column(
-            children: <Widget>[
-              KcSubHeader(
-                title: title,
-                onBack: () => Navigator.of(context).maybePop(),
-              ),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 40),
-                  children: children,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 

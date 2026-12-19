@@ -1,4 +1,5 @@
 import '../l10n/app_localizations.dart';
+import 'webdav/webdav_models.dart';
 import 'keycase_state.dart';
 
 /// 把状态码翻译成用户可见文案。
@@ -28,6 +29,26 @@ String errorText(AppLocalizations l10n, KeyCaseError error) {
     KeyCaseError.aegisInvalid => l10n.errorAegisInvalid,
     KeyCaseError.migrationInvalid => l10n.errorMigrationInvalid,
     KeyCaseError.backupFolderMissing => l10n.errorBackupFolderMissing,
+    KeyCaseError.webdavNotConfigured => l10n.errorWebdavNotConfigured,
+    KeyCaseError.webdavInvalidUrl => l10n.errorWebdavInvalidUrl,
+    KeyCaseError.webdavInsecureUrl => l10n.errorWebdavInsecureUrl,
+    KeyCaseError.webdavHttpNotConfirmed => l10n.errorWebdavHttpNotConfirmed,
+    KeyCaseError.webdavCredentials => l10n.errorWebdavCredentials,
+    KeyCaseError.webdavUnauthorized => l10n.errorWebdavUnauthorized,
+    KeyCaseError.webdavForbidden => l10n.errorWebdavForbidden,
+    KeyCaseError.webdavNotFound => l10n.errorWebdavNotFound,
+    KeyCaseError.webdavServer => l10n.errorWebdavServer,
+    KeyCaseError.webdavNetwork => l10n.errorWebdavNetwork,
+    KeyCaseError.webdavTimeout => l10n.errorWebdavTimeout,
+    KeyCaseError.webdavTls => l10n.errorWebdavTls,
+    KeyCaseError.webdavResponseTooLarge => l10n.errorWebdavResponseTooLarge,
+    KeyCaseError.webdavInvalidResponse => l10n.errorWebdavInvalidResponse,
+    KeyCaseError.webdavNotBackup => l10n.errorWebdavNotBackup,
+    KeyCaseError.webdavCredentialsUnavailable =>
+      l10n.errorWebdavCredentialsUnavailable,
+    KeyCaseError.webdavBusy => l10n.errorWebdavBusy,
+    KeyCaseError.webdavCancelled => l10n.errorWebdavCancelled,
+    KeyCaseError.webdavFailed => l10n.errorWebdavFailed,
   };
 }
 
@@ -48,6 +69,41 @@ String noticeText(AppLocalizations l10n, KeyCaseNotice notice) {
     KeyCaseNotice.imported => l10n.noticeImported(0),
     KeyCaseNotice.migrationImported => l10n.noticeMigrationImported(0),
     KeyCaseNotice.backupFolderSelected => l10n.noticeBackupFolderSelected,
+    KeyCaseNotice.webdavSaved => l10n.noticeWebdavSaved,
+    KeyCaseNotice.webdavDisconnected => l10n.noticeWebdavDisconnected,
+    KeyCaseNotice.webdavUploaded => l10n.noticeWebdavUploaded,
+    KeyCaseNotice.webdavUploadedCleanupWarning =>
+      l10n.noticeWebdavUploadedCleanupWarning,
+  };
+}
+
+KeyCaseError keyCaseErrorForWebDav(WebDavErrorCode code) {
+  return switch (code) {
+    WebDavErrorCode.invalidUrl => KeyCaseError.webdavInvalidUrl,
+    WebDavErrorCode.insecureUrlNotAllowed => KeyCaseError.webdavInsecureUrl,
+    WebDavErrorCode.insecureHttpNotConfirmed =>
+      KeyCaseError.webdavHttpNotConfirmed,
+    WebDavErrorCode.invalidCredentials => KeyCaseError.webdavCredentials,
+    WebDavErrorCode.notConfigured => KeyCaseError.webdavNotConfigured,
+    WebDavErrorCode.credentialsUnavailable =>
+      KeyCaseError.webdavCredentialsUnavailable,
+    WebDavErrorCode.unauthorized => KeyCaseError.webdavUnauthorized,
+    WebDavErrorCode.forbidden => KeyCaseError.webdavForbidden,
+    WebDavErrorCode.notFound => KeyCaseError.webdavNotFound,
+    WebDavErrorCode.methodNotAllowed ||
+    WebDavErrorCode.conflict ||
+    WebDavErrorCode.preconditionFailed ||
+    WebDavErrorCode.rateLimited ||
+    WebDavErrorCode.serverError ||
+    WebDavErrorCode.redirected => KeyCaseError.webdavServer,
+    WebDavErrorCode.networkUnavailable => KeyCaseError.webdavNetwork,
+    WebDavErrorCode.timeout => KeyCaseError.webdavTimeout,
+    WebDavErrorCode.tlsFailed => KeyCaseError.webdavTls,
+    WebDavErrorCode.responseTooLarge => KeyCaseError.webdavResponseTooLarge,
+    WebDavErrorCode.invalidResponse => KeyCaseError.webdavInvalidResponse,
+    WebDavErrorCode.notABackup => KeyCaseError.webdavNotBackup,
+    WebDavErrorCode.cancelled => KeyCaseError.webdavCancelled,
+    WebDavErrorCode.busy => KeyCaseError.webdavBusy,
   };
 }
 

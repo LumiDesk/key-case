@@ -227,4 +227,52 @@ class NativeBridge {
       return false;
     }
   }
+
+  /// 用独立 Keystore 别名加密 WebDAV 连接 JSON；失败返回 false，不降级存明文。
+  Future<bool> storeWebDavCredentials(String payload) async {
+    if (!_supported) return false;
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'storeWebDavCredentials',
+        <String, Object?>{'payload': payload},
+      );
+      return result ?? false;
+    } on PlatformException catch (error) {
+      AppLogger.warn('storeWebDavCredentials failed: ${error.code}');
+      return false;
+    } on MissingPluginException {
+      AppLogger.warn('storeWebDavCredentials: native channel missing');
+      return false;
+    }
+  }
+
+  /// 读取并解密 WebDAV 连接 JSON；不存在、损坏或密钥失效返回 null。
+  Future<String?> readWebDavCredentials() async {
+    if (!_supported) return null;
+    try {
+      return await _channel.invokeMethod<String>('readWebDavCredentials');
+    } on PlatformException catch (error) {
+      AppLogger.warn('readWebDavCredentials failed: ${error.code}');
+      return null;
+    } on MissingPluginException {
+      AppLogger.warn('readWebDavCredentials: native channel missing');
+      return null;
+    }
+  }
+
+  Future<bool> clearWebDavCredentials() async {
+    if (!_supported) return true;
+    try {
+      final result = await _channel.invokeMethod<bool>(
+        'clearWebDavCredentials',
+      );
+      return result ?? false;
+    } on PlatformException catch (error) {
+      AppLogger.warn('clearWebDavCredentials failed: ${error.code}');
+      return false;
+    } on MissingPluginException {
+      AppLogger.warn('clearWebDavCredentials: native channel missing');
+      return false;
+    }
+  }
 }

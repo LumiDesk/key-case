@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 
 import '../app/keycase_controller.dart';
 import '../app/keycase_scope.dart';
@@ -70,8 +71,8 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     final l10n = AppLocalizations.of(context);
     return PopScope(
       canPop: !_busy,
-      child: AlertDialog(
-        title: Text(l10n.changePasswordTitle),
+      child: SolidDialog(
+        title: l10n.changePasswordTitle,
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -104,20 +105,17 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
             ],
           ),
         ),
-        actions: <Widget>[
-          TextButton(
-            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-            child: Text(l10n.actionCancel),
+        actions: <SolidDialogAction>[
+          SolidDialogAction(
+            label: l10n.actionCancel,
+            onPressed: _busy
+                ? null
+                : (context) => Navigator.of(context).pop(false),
           ),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(l10n.actionSave),
+          SolidDialogAction(
+            label: _busy ? l10n.loading : l10n.actionSave,
+            kind: SolidDialogActionKind.primary,
+            onPressed: _busy ? null : (_) => _submit(),
           ),
         ],
       ),

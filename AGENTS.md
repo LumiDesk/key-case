@@ -3,7 +3,7 @@
 - 本项目为 **Flutter + Dart** 的 Android 本地密码管理器 + TOTP 验证器（KeyCase）。Dart 包名 `keycase`，Android applicationId `top.talyra42.keycase`。
 - 包管理器：**pub**（`flutter pub get` / `flutter pub add`）；不引入 npm/yarn 等前端工具链。
 - 样式方案：Flutter Material 3 + 项目自有设计令牌（`kc*` 颜色、`kcRadius*` 圆角、`KcPage` / `KcCard` / `KcHeader` 页面骨架）；业务代码不硬编码颜色与圆角。
-- UI 组件库：Material 3 + `flutter_svg`（品牌图标）+ `anchored_menu`（锚点菜单）+ `mobile_scanner`（扫码）。
+- UI 组件库：Material 3 + `flutter_svg`（品牌图标）+ `anchored_menu`（锚点菜单）+ `solid_dialog`（弹窗）+ `mobile_scanner`（扫码）。
 - 工具链：Flutter 3.47.2（与 CI 固定版本一致）、Java 17、Android SDK；正式 APK 由 CI 构建。
 
 ## 产品原则
@@ -29,6 +29,7 @@ lib/
 │   ├── platform/              # 原生桥（Keystore、FLAG_SECURE、SAF）与生物识别
 │   ├── data/                  # 设备偏好 KV
 │   ├── update/                # 手动检查 GitHub Release
+│   ├── webdav/                # WebDAV 客户端、备份服务、凭据存储、自动上传协调器
 │   ├── util/                  # 日期、网址、密码生成等纯函数
 │   ├── logging/               # AppLogger
 │   ├── keycase_controller*.dart / keycase_scope.dart
@@ -56,6 +57,7 @@ tool/                          # 本地基准等非产品入口
 - `VaultRepository` 独占「解锁会话 + vault key + 写互斥」，Controller 只调它的方法；UI 只调 Controller。
 - 条目数据只存在于内存与 `vault.kcv`；设备偏好（主题、语言、自动锁定、显示选项）走 `PreferencesStore`，绝不进容器。
 - Argon2id 与容器解密在后台 isolate 里完成；AES 正文加密在主 isolate（几十 KB 级，毫秒完成）。
+- WebDAV 网络上传由独立协调器执行，不占用 `_opTail`；锁定时取消并清空内存凭据，旧会话回调不得更新新会话。
 
 ## 文档地图
 
@@ -121,6 +123,7 @@ tool/                          # 本地基准等非产品入口
 ### 弹窗与输入
 
 - 页面不得裸写 `showModalBottomSheet`：自定义内容用 `showKcSheet`；确认用 `showKcConfirm`；文本输入用 `showKcTextInput`。
+- 弹窗统一用 `solid_dialog` 的 `SolidDialog` / `showSolidDialog` 和 `sheets.dart` helper，不直接使用 Material `AlertDialog` / `showDialog`。
 - 单选统一使用锚点菜单：`KcMenuRow<T>`（设置/表单行）或外部库的 `AnchoredMenuChoice<T>` / `AnchoredMenuButton`；禁止重新引入底部单选弹层。
 - 图标搜索画廊、取色器这类搜索/调参型面板可以继续用 `showKcSheet`，但它们不是静态单选列表。
 - 取消/未选统一返回 `null`。
@@ -145,7 +148,9 @@ tool/                          # 本地基准等非产品入口
 - 结构变更：提升 `VaultData.currentSchemaVersion`，在 `VaultMigrations` 追加“升到 N+1”的段，
   永不回改历史段，并补迁移测试；当前只接受 `currentSchemaVersion`，版本不匹配时拒绝读取。
 - 模型字段变更同步 `toJson` / `fromJson` 与往返测试。
-- 备份只有一种形态：同一加密容器的副本（`.kcbak`）。自动快照保留最近 10 份，只写用户选定的 SAF 目录。
+- 备份数据只有一种形态：同一加密容器的副本（`.kcbak`）。本地自动快照保留最近 10 份，只写用户选定的 SAF 目录；WebDAV 可选手动/自动上传，自动备份按保险库与安装 scope 保留最近 10 份，手动上传不参与清理。
+- WebDAV URL、账号、应用密码与私网 HTTP 确认只能由原生 Keystore 独立别名加密保存，不得进入偏好、日志或临时文件；解锁后才加载，锁定/断开/删除库时清除。HTTPS 默认校验系统证书，HTTP 只允许本机/私网地址且必须显式确认，公网 HTTP 与重定向一律拒绝。
+- 网络与 WebDAV 的错误只暴露枚举码；不得把 URL、账号、密码、请求头、HTTP 正文或原始异常字符串写入日志或 UI。
 
 ## Build Commands
 

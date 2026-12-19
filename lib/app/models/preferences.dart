@@ -34,6 +34,13 @@ class AppPreferences {
     this.backupTreeUri = '',
     this.backupFolderName = '',
     this.lastBackupAt = 0,
+    this.webdavConfigured = false,
+    this.webdavAutoUpload = false,
+    this.webdavPending = false,
+    this.webdavBackupScope = '',
+    this.webdavScopeVaultId = '',
+    this.webdavLastBackupAt = 0,
+    this.webdavLastError = '',
   });
 
   final ThemeModePreference themeMode;
@@ -74,6 +81,19 @@ class AppPreferences {
   /// 上次成功备份的时间（毫秒时间戳，0 表示从未备份）。
   final int lastBackupAt;
 
+  /// WebDAV 凭据是否保存在原生 Keystore 中；这里不存 URL、账号或密码。
+  final bool webdavConfigured;
+  final bool webdavAutoUpload;
+  final bool webdavPending;
+
+  /// 当前保险库/安装的自动备份作用域与绑定 vaultId（非秘密）。
+  final String webdavBackupScope;
+  final String webdavScopeVaultId;
+
+  /// 上次成功的 WebDAV 上传时间与最后错误码名字。
+  final int webdavLastBackupAt;
+  final String webdavLastError;
+
   AppPreferences copyWith({
     ThemeModePreference? themeMode,
     ThemeColorMode? colorMode,
@@ -92,6 +112,13 @@ class AppPreferences {
     String? backupTreeUri,
     String? backupFolderName,
     int? lastBackupAt,
+    bool? webdavConfigured,
+    bool? webdavAutoUpload,
+    bool? webdavPending,
+    String? webdavBackupScope,
+    String? webdavScopeVaultId,
+    int? webdavLastBackupAt,
+    String? webdavLastError,
   }) {
     return AppPreferences(
       themeMode: themeMode ?? this.themeMode,
@@ -111,6 +138,13 @@ class AppPreferences {
       backupTreeUri: backupTreeUri ?? this.backupTreeUri,
       backupFolderName: backupFolderName ?? this.backupFolderName,
       lastBackupAt: lastBackupAt ?? this.lastBackupAt,
+      webdavConfigured: webdavConfigured ?? this.webdavConfigured,
+      webdavAutoUpload: webdavAutoUpload ?? this.webdavAutoUpload,
+      webdavPending: webdavPending ?? this.webdavPending,
+      webdavBackupScope: webdavBackupScope ?? this.webdavBackupScope,
+      webdavScopeVaultId: webdavScopeVaultId ?? this.webdavScopeVaultId,
+      webdavLastBackupAt: webdavLastBackupAt ?? this.webdavLastBackupAt,
+      webdavLastError: webdavLastError ?? this.webdavLastError,
     );
   }
 
@@ -132,6 +166,13 @@ class AppPreferences {
     'backupTreeUri': backupTreeUri,
     'backupFolderName': backupFolderName,
     'lastBackupAt': lastBackupAt,
+    'webdavConfigured': webdavConfigured,
+    'webdavAutoUpload': webdavAutoUpload,
+    'webdavPending': webdavPending,
+    'webdavBackupScope': webdavBackupScope,
+    'webdavScopeVaultId': webdavScopeVaultId,
+    'webdavLastBackupAt': webdavLastBackupAt,
+    'webdavLastError': webdavLastError,
   };
 
   factory AppPreferences.fromJson(Map<String, Object?> json) {
@@ -170,6 +211,13 @@ class AppPreferences {
       backupTreeUri: _stringValue(json['backupTreeUri'], ''),
       backupFolderName: _stringValue(json['backupFolderName'], ''),
       lastBackupAt: _intValue(json['lastBackupAt'], 0),
+      webdavConfigured: _boolValue(json['webdavConfigured'], false),
+      webdavAutoUpload: _boolValue(json['webdavAutoUpload'], false),
+      webdavPending: _boolValue(json['webdavPending'], false),
+      webdavBackupScope: _stringValue(json['webdavBackupScope'], ''),
+      webdavScopeVaultId: _stringValue(json['webdavScopeVaultId'], ''),
+      webdavLastBackupAt: _intValue(json['webdavLastBackupAt'], 0),
+      webdavLastError: _stringValue(json['webdavLastError'], ''),
     );
   }
 }

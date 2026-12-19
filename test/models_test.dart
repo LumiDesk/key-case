@@ -37,6 +37,13 @@ void main() {
         backupTreeUri: 'content://tree',
         backupFolderName: 'Backups',
         lastBackupAt: 123456789,
+        webdavConfigured: true,
+        webdavAutoUpload: true,
+        webdavPending: true,
+        webdavBackupScope: '0123abcd',
+        webdavScopeVaultId: 'vault-1',
+        webdavLastBackupAt: 987654321,
+        webdavLastError: 'timeout',
       );
 
       final restored = AppPreferences.fromJson(original.toJson());
@@ -58,6 +65,15 @@ void main() {
       expect(restored.backupTreeUri, 'content://tree');
       expect(restored.backupFolderName, 'Backups');
       expect(restored.lastBackupAt, 123456789);
+      expect(restored.webdavConfigured, isTrue);
+      expect(restored.webdavAutoUpload, isTrue);
+      expect(restored.webdavPending, isTrue);
+      expect(restored.webdavBackupScope, '0123abcd');
+      expect(restored.webdavScopeVaultId, 'vault-1');
+      expect(restored.webdavLastBackupAt, 987654321);
+      expect(restored.webdavLastError, 'timeout');
+      final json = original.toJson();
+      expect(json.values.whereType<String>(), isNot(contains('secret')));
     });
 
     test('未知枚举值回落到默认值', () {
@@ -84,6 +100,11 @@ void main() {
         'customColorValue': 'bad',
         'backupTreeUri': 42,
         'themeMode': 3,
+        'webdavConfigured': 'yes',
+        'webdavAutoUpload': 1,
+        'webdavPending': null,
+        'webdavBackupScope': 99,
+        'webdavLastError': false,
       });
       expect(restored.presetIndex, 0);
       expect(restored.showTokenCodes, isTrue);
@@ -91,6 +112,11 @@ void main() {
       expect(restored.customColorValue, 0xFF2563EB);
       expect(restored.backupTreeUri, '');
       expect(restored.themeMode, ThemeModePreference.system);
+      expect(restored.webdavConfigured, isFalse);
+      expect(restored.webdavAutoUpload, isFalse);
+      expect(restored.webdavPending, isFalse);
+      expect(restored.webdavBackupScope, '');
+      expect(restored.webdavLastError, '');
     });
   });
 

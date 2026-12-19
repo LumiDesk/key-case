@@ -1,7 +1,9 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:solid_dialog/solid_dialog.dart';
 
 import '../app/app_theme.dart';
 import '../app/feedback.dart';
@@ -50,6 +52,37 @@ Future<T?> showKcSheet<T>({
   );
 }
 
+/// 阻塞加载框的本地化封装；任务完成或抛错后按路由身份关闭。
+Future<T> runWithKcLoadingDialog<T>({
+  required BuildContext context,
+  required String message,
+  required Future<T> Function() task,
+}) {
+  return runWithSolidLoadingDialog<T>(
+    context: context,
+    message: message,
+    task: task,
+  );
+}
+
+/// 可取消的阻塞进度框；取消只触发 [onCancel]，任务自行收尾后对话框关闭。
+Future<T> runWithKcProgressDialog<T>({
+  required BuildContext context,
+  required String title,
+  required ValueListenable<SolidDialogProgress?> progress,
+  required Future<T> Function() task,
+  VoidCallback? onCancel,
+}) {
+  return runWithSolidProgressDialog<T>(
+    context: context,
+    title: title,
+    progress: progress,
+    task: task,
+    onCancel: onCancel,
+    cancelLabel: AppLocalizations.of(context).actionCancel,
+  );
+}
+
 /// 信息对话框：与确认框共用表面色、圆角和按钮位置。
 Future<void> showKcInfo({
   required BuildContext context,
@@ -58,25 +91,11 @@ Future<void> showKcInfo({
   String? closeLabel,
 }) async {
   final l10n = AppLocalizations.of(context);
-  await showDialog<void>(
+  await showSolidInfoDialog(
     context: context,
-    builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      return AlertDialog(
-        backgroundColor: kcElevatedSurfaceColor(theme.brightness),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kcRadiusXl),
-        ),
-        title: Text(title, style: theme.textTheme.titleLarge),
-        content: Text(message, style: theme.textTheme.bodyMedium),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(),
-            child: Text(closeLabel ?? l10n.actionClose),
-          ),
-        ],
-      );
-    },
+    title: title,
+    message: message,
+    closeLabel: closeLabel ?? l10n.actionClose,
   );
 }
 
@@ -89,40 +108,47 @@ Future<bool> showKcConfirm({
   bool destructive = false,
 }) async {
   final l10n = AppLocalizations.of(context);
-  final result = await showDialog<bool>(
+  final result = await showSolidDialog<bool>(
     context: context,
     builder: (dialogContext) {
-      final theme = Theme.of(dialogContext);
-      return AlertDialog(
-        backgroundColor: kcElevatedSurfaceColor(theme.brightness),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(kcRadiusXl),
-        ),
-        title: Text(title, style: theme.textTheme.titleLarge),
-        content: Text(message, style: theme.textTheme.bodyMedium),
-        actions: <Widget>[
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(l10n.actionCancel),
+      final dialog = SolidDialog(
+        title: title,
+        message: message,
+        icon: destructive ? Icons.warning_amber_rounded : null,
+        tone: destructive ? SolidDialogTone.danger : SolidDialogTone.neutral,
+        actions: <SolidDialogAction>[
+          SolidDialogAction(
+            label: l10n.actionCancel,
+            onPressed: (context) => Navigator.of(context).pop(false),
           ),
-          FilledButton(
-            style: destructive
-                ? FilledButton.styleFrom(
-                    backgroundColor: kcSemantic(context, kcDanger),
-                    foregroundColor: kcOnColor(kcSemantic(context, kcDanger)),
-                  )
-                : null,
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(confirmLabel ?? l10n.actionDelete),
+          SolidDialogAction(
+            label: confirmLabel ?? l10n.actionDelete,
+            kind: destructive
+                ? SolidDialogActionKind.destructive
+                : SolidDialogActionKind.primary,
+            onPressed: (context) => Navigator.of(context).pop(true),
           ),
         ],
+      );
+      if (!destructive) return dialog;
+      // SolidDialog 的破坏性按钮使用 danger 填充，但包内不单独推导前景色；
+      // 局部覆盖以免亮主色的 onPrimary 被错误地带到危险按钮上。
+      final theme = Theme.of(dialogContext);
+      final danger = kcSemantic(dialogContext, kcDanger);
+      return Theme(
+        data: theme.copyWith(
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(foregroundColor: kcOnColor(danger)),
+          ),
+        ),
+        child: dialog,
       );
     },
   );
   return result ?? false;
 }
 
-/// 单行文本输入（重命名、备注等）。取消返回 null。
+/// 通用文本输入。取消、遮罩或返回时返回 null；保存时返回原始输入，不自动 trim。
 Future<String?> showKcTextInput({
   required BuildContext context,
   required String title,
@@ -132,10 +158,10 @@ Future<String?> showKcTextInput({
   bool obscure = false,
   TextInputType? keyboardType,
 }) {
-  return showKcSheet<String>(
+  return showSolidDialog<String>(
     context: context,
-    builder: (sheetContext) {
-      return _TextInputSheet(
+    builder: (_) {
+      return _TextInputDialog(
         title: title,
         initialValue: initialValue,
         hint: hint,
@@ -147,8 +173,8 @@ Future<String?> showKcTextInput({
   );
 }
 
-class _TextInputSheet extends StatefulWidget {
-  const _TextInputSheet({
+class _TextInputDialog extends StatefulWidget {
+  const _TextInputDialog({
     required this.title,
     this.initialValue,
     this.hint,
@@ -165,10 +191,10 @@ class _TextInputSheet extends StatefulWidget {
   final TextInputType? keyboardType;
 
   @override
-  State<_TextInputSheet> createState() => _TextInputSheetState();
+  State<_TextInputDialog> createState() => _TextInputDialogState();
 }
 
-class _TextInputSheetState extends State<_TextInputSheet> {
+class _TextInputDialogState extends State<_TextInputDialog> {
   late final TextEditingController _controller = TextEditingController(
     text: widget.initialValue,
   );
@@ -182,44 +208,41 @@ class _TextInputSheetState extends State<_TextInputSheet> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            obscureText: widget.obscure,
-            enableSuggestions: !widget.obscure,
-            autocorrect: !widget.obscure,
-            maxLines: widget.maxLines,
-            keyboardType: widget.keyboardType,
-            decoration: InputDecoration(hintText: widget.hint),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(l10n.actionCancel),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).pop(_controller.text),
-                  child: Text(l10n.actionSave),
-                ),
-              ),
-            ],
-          ),
-        ],
+    final singleLine = widget.obscure || widget.maxLines == 1;
+    return SolidDialog(
+      title: widget.title,
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        obscureText: widget.obscure,
+        enableSuggestions: !widget.obscure,
+        autocorrect: !widget.obscure,
+        maxLines: widget.obscure ? 1 : widget.maxLines,
+        keyboardType: widget.keyboardType,
+        textInputAction: singleLine
+            ? TextInputAction.done
+            : TextInputAction.newline,
+        onSubmitted: singleLine
+            ? (_) => Navigator.of(context).pop(_controller.text)
+            : null,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          labelText: widget.hint == null || widget.hint!.isEmpty
+              ? null
+              : (singleLine && !widget.obscure ? null : widget.hint),
+        ),
       ),
+      actions: <SolidDialogAction>[
+        SolidDialogAction(
+          label: l10n.actionCancel,
+          onPressed: (context) => Navigator.of(context).pop(),
+        ),
+        SolidDialogAction(
+          label: l10n.actionSave,
+          kind: SolidDialogActionKind.primary,
+          onPressed: (context) => Navigator.of(context).pop(_controller.text),
+        ),
+      ],
     );
   }
 }
