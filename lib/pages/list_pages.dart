@@ -29,7 +29,11 @@ class _LoginsPageState extends State<LoginsPage> {
   Widget build(BuildContext context) {
     final controller = KeyCaseScope.of(context);
     final items = sortItems(controller.state.loginItems, _sort);
-    final groups = groupByInitial(items);
+    final groups = _sort == ItemSort.name
+        ? groupByInitial(items)
+        : <({String letter, List<VaultItem> items})>[
+            (letter: '', items: items),
+          ];
     final l10n = AppLocalizations.of(context);
 
     return SafeArea(
@@ -78,7 +82,7 @@ class _LoginsPageState extends State<LoginsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        KcLetterHeader(letter: group.letter),
+        if (group.letter.isNotEmpty) KcLetterHeader(letter: group.letter),
         KcCard(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           padding: EdgeInsets.zero,
@@ -125,7 +129,11 @@ class _TokensPageState extends State<TokensPage> {
     final controller = KeyCaseScope.of(context);
     final preferences = controller.preferences;
     final items = sortItems(controller.state.tokenItems, _sort);
-    final groups = groupByInitial(items);
+    final groups = _sort == ItemSort.name
+        ? groupByInitial(items)
+        : <({String letter, List<VaultItem> items})>[
+            (letter: '', items: items),
+          ];
     final l10n = AppLocalizations.of(context);
 
     return SafeArea(
@@ -191,7 +199,7 @@ class _TokensPageState extends State<TokensPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        KcLetterHeader(letter: group.letter),
+        if (group.letter.isNotEmpty) KcLetterHeader(letter: group.letter),
         KcCard(
           margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           padding: EdgeInsets.zero,

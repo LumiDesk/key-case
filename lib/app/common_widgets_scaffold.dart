@@ -1,4 +1,4 @@
-﻿part of '../common_widgets.dart';
+part of '../common_widgets.dart';
 
 // 页面骨架域：KcPage / KcCard / KcHeader / KcSectionLabel / KcEmptyState。
 
@@ -111,9 +111,7 @@ class KcHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurface.withValues(
-                            alpha: 0.62,
-                          ),
+                          color: kcMutedTextColor(context),
                         ),
                       ),
                     ),
@@ -194,7 +192,7 @@ class KcSectionLabel extends StatelessWidget {
               style: kcFontWeightStyle(
                 FontWeight.w700,
                 base: theme.textTheme.labelLarge?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                  color: kcMutedTextColor(context),
                   letterSpacing: 0.2,
                 ),
               ),
@@ -252,7 +250,7 @@ class KcEmptyState extends StatelessWidget {
                 description!,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                  color: kcMutedTextColor(context),
                 ),
               ),
             ],

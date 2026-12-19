@@ -65,7 +65,7 @@ class _KeyCaseAppState extends State<KeyCaseApp> with WidgetsBindingObserver {
   final KcFeedbackController _feedback = KcFeedbackController();
   VaultStatus _lastStatus = VaultStatus.loading;
 
-  /// 本次运行是否解锁过。为 true 时锁定不再销毁主界面，而是用解锁页盖住
+  /// 本次运行是否解锁过。为 true 时锁定保留主界面，用解锁页盖住
   /// 当前页面，解锁后回到锁定前的位置。
   bool _sessionStarted = false;
 
@@ -232,7 +232,7 @@ class _KeyCaseAppState extends State<KeyCaseApp> with WidgetsBindingObserver {
 
 /// 根据保险库状态选择：创建 / 解锁 / 主界面。
 ///
-/// 本次运行解锁过之后，锁定不再把主界面换回解锁页——解锁页是压在最上层的
+/// 本次运行解锁过之后，锁定保留主界面——解锁页是压在最上层的
 /// 独立路由（见 [_LockScreen]），主界面保持原状即可。
 class _RootGate extends StatelessWidget {
   const _RootGate({required this.sessionStarted});

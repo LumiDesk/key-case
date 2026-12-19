@@ -4,18 +4,28 @@ part of 'keycase_controller.dart';
 extension KeyCaseBackupOps on KeyCaseController {
   /// 让用户选备份目录（SAF）。选好即开启自动快照。
   Future<bool> pickBackupFolder() async {
-    beginExternalActivity();
-    final folder = await _backups.pickFolder();
-    if (folder == null) return false;
-    await updatePreferences(
-      _preferences.copyWith(
-        backupTreeUri: folder.uri,
-        backupFolderName: folder.name,
-        autoSnapshot: true,
-      ),
-    );
-    _emit(_state.copyWith(notice: KeyCaseNotice.backupFolderSelected));
-    return true;
+    try {
+      final folder = await runExternalActivity(_backups.pickFolder);
+      if (folder == null) return false;
+      final previousUri = _preferences.backupTreeUri;
+      if (previousUri.isNotEmpty && previousUri != folder.uri) {
+        await _native.releaseBackupFolder(previousUri);
+      }
+      final saved = await _updatePreferencesWith(
+        (preferences) => preferences.copyWith(
+          backupTreeUri: folder.uri,
+          backupFolderName: folder.name,
+          autoSnapshot: true,
+        ),
+      );
+      if (!saved) return false;
+      _emit(_state.copyWith(notice: KeyCaseNotice.backupFolderSelected));
+      return true;
+    } catch (error) {
+      AppLogger.warn('pick backup folder failed: $error');
+      _fail(KeyCaseError.backupFailed);
+      return false;
+    }
   }
 
   /// 立即写一份快照到备份目录。
@@ -30,8 +40,8 @@ extension KeyCaseBackupOps on KeyCaseController {
       try {
         final bytes = await _vault.readBytes();
         await _backups.writeSnapshot(dirUri: dirUri, bytes: bytes);
-        await updatePreferences(
-          _preferences.copyWith(
+        await _updatePreferencesWith(
+          (preferences) => preferences.copyWith(
             lastBackupAt: DateTime.now().millisecondsSinceEpoch,
           ),
         );
@@ -39,6 +49,10 @@ extension KeyCaseBackupOps on KeyCaseController {
           _state.copyWith(busy: false, notice: KeyCaseNotice.snapshotSaved),
         );
         return true;
+      } on BackupRotationException catch (error) {
+        AppLogger.warn('manual backup rotation failed: $error');
+        _fail(KeyCaseError.backupRotationFailed);
+        return false;
       } catch (error) {
         AppLogger.error('manual backup failed', error);
         _fail(KeyCaseError.backupFailed);
@@ -52,14 +66,11 @@ extension KeyCaseBackupOps on KeyCaseController {
   Future<({UpdateInfo? info, bool failed})> checkUpdates() async {
     if (isDisposed) return (info: null, failed: true);
     updateCheckInProgress.value = true;
-    _emit(_state.copyWith(busy: true, clearError: true, clearNotice: true));
     try {
       final info = await checkForUpdate(kAppVersion);
-      _emit(_state.copyWith(busy: false));
       return (info: info, failed: false);
     } catch (error) {
       AppLogger.warn('update check failed: $error');
-      _emit(_state.copyWith(busy: false));
       return (info: null, failed: true);
     } finally {
       if (!isDisposed) updateCheckInProgress.value = false;

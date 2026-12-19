@@ -71,7 +71,7 @@ from **Settings → About**.
 | QR scanning | `mobile_scanner` |
 | Icons | `flutter_svg` + three bundled SVG packs (Simple Icons, dashboard-icons, aegis-icons) |
 | Preferences | `shared_preferences` (UI topics only; never vault data) |
-| Backup I/O | `file_selector` + Storage Access Framework (`.kcbak`) |
+| Backup I/O | Native Storage Access Framework bridge (`.kcbak`), including bounded stream import |
 | CI/CD | GitHub Actions, Flutter 3.47.2, signed `arm64` release APK |
 
 ## Architecture
@@ -87,7 +87,7 @@ lib/
 │   ├── crypto/                   Argon2id, AES-GCM, Base32, secure random
 │   ├── otp/                      TOTP/HOTP/Steam and the app-wide clock
 │   ├── import/                   otpauth, Aegis, Google migration
-│   ├── icons/                    Aegis icon pack and SVG rendering
+│   ├── icons/                    three bundled icon packs and SVG rendering
 │   ├── security/                 weak/reused/stale password audit
 │   ├── platform/                 native bridge and biometrics
 │   ├── models/                   domain models and JSON mapping
@@ -131,6 +131,9 @@ docs/                             design system, components, architecture, decis
 - **Biometric unlock.** The vault key is encrypted by a non-exportable Android
   Keystore key and stored in app-private preferences. The system BiometricPrompt
   gates every unlock; the master password remains the fallback.
+- **Password change.** Changing the master password rotates the vault key and
+  re-encrypts the payload; the old password cannot decrypt future data even with
+  an older backup. Biometric unlock is disabled and must be enrolled again.
 - **No cloud backup.** `allowBackup="false"` keeps Android from copying the
   vault. Backups are encrypted container copies, exported through the system
   document picker.

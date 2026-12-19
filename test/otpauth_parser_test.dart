@@ -71,5 +71,46 @@ void main() {
       expect(reparsed.digits, 5);
       expect(reparsed.period, 30);
     });
+
+    test('issuer=Steam 不会把显式参数的标准 TOTP/HOTP 改写成 Steam', () {
+      final totp = parseOtpauthUri(
+        'otpauth://totp/Acme?secret=JBSWY3DPEHPK3PXP&issuer=Steam'
+        '&algorithm=SHA256&digits=8&period=60',
+      );
+      expect(totp?.type, OtpType.totp);
+      expect(totp?.algorithm, OtpHashAlgorithm.sha256);
+      expect(totp?.digits, 8);
+      expect(totp?.period, 60);
+
+      final hotp = parseOtpauthUri(
+        'otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP&issuer=Steam&counter=7',
+      );
+      expect(hotp?.type, OtpType.hotp);
+      expect(hotp?.counter, 7);
+    });
+
+    test('拒绝已提供但仍非法或不支持的参数', () {
+      for (final uri in <String>[
+        'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&algorithm=SHA3',
+        'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&digits=7',
+        'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&period=0',
+        'otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP&counter=-4',
+        'otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP&counter=9223372036854775808',
+        'otpauth://hotp/Test?secret=JBSWY3DPEHPK3PXP&encoder=steam',
+      ]) {
+        expect(parseOtpauthUri(uri), isNull, reason: uri);
+      }
+    });
+
+    test('坏密钥、坏转义 URI 返回 null 而不抛异常', () {
+      expect(parseOtpauthUri('otpauth://totp/Test?secret=A'), isNull);
+      expect(parseOtpauthUri('otpauth://totp/Test?secret=AB'), isNull);
+      expect(
+        parseOtpauthUri(
+          'otpauth://totp/Test?secret=JBSWY3DPEHPK3PXP&issuer=%E0%A4%A',
+        ),
+        isNull,
+      );
+    });
   });
 }

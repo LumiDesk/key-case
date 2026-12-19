@@ -32,6 +32,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
   }
 
   Future<void> _submit() async {
+    if (_busy) return;
     final l10n = AppLocalizations.of(context);
     final controller = KeyCaseScope.read(context);
     setState(() {
@@ -45,7 +46,7 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
     );
     if (!mounted) return;
     if (!ok) {
-      final error = controller.state.error;
+      final error = controller.lastOperationError;
       setState(() {
         _busy = false;
         _error = error == null
@@ -54,62 +55,72 @@ class _ChangePasswordDialogState extends State<ChangePasswordDialog> {
       });
       return;
     }
-    Navigator.of(context).pop(true);
+    final route = ModalRoute.of(context);
+    if (route == null || !route.isActive) return;
+    final navigator = Navigator.of(context);
+    if (route.isCurrent) {
+      navigator.pop(true);
+    } else {
+      navigator.removeRoute(route);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.changePasswordTitle),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: <Widget>[
-            KcLabeledField(
-              label: l10n.currentPassword,
-              controller: _current,
-              obscure: true,
-            ),
-            const SizedBox(height: 12),
-            KcLabeledField(
-              label: l10n.newPassword,
-              controller: _next,
-              obscure: true,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 8),
-            KcPasswordStrengthBar(score: masterPasswordScore(_next.text)),
-            const SizedBox(height: 12),
-            KcLabeledField(
-              label: l10n.confirmNewPassword,
-              controller: _confirm,
-              obscure: true,
-            ),
-            if (_error != null) ...<Widget>[
-              const SizedBox(height: 10),
-              KcInlineError(_error!),
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: Text(l10n.changePasswordTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              KcLabeledField(
+                label: l10n.currentPassword,
+                controller: _current,
+                obscure: true,
+              ),
+              const SizedBox(height: 12),
+              KcLabeledField(
+                label: l10n.newPassword,
+                controller: _next,
+                obscure: true,
+                onChanged: (_) => setState(() {}),
+              ),
+              const SizedBox(height: 8),
+              KcPasswordStrengthBar(score: masterPasswordScore(_next.text)),
+              const SizedBox(height: 12),
+              KcLabeledField(
+                label: l10n.confirmNewPassword,
+                controller: _confirm,
+                obscure: true,
+              ),
+              if (_error != null) ...<Widget>[
+                const SizedBox(height: 10),
+                KcInlineError(_error!),
+              ],
             ],
-          ],
+          ),
         ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+            child: Text(l10n.actionCancel),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l10n.actionSave),
+          ),
+        ],
       ),
-      actions: <Widget>[
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
-          child: Text(l10n.actionCancel),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(l10n.actionSave),
-        ),
-      ],
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_theme.dart';
 import '../app/keycase_scope.dart';
 import '../app/models/models.dart';
 import '../app/security/security_audit.dart';
@@ -24,7 +25,6 @@ class SecurityPage extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: KcPage(
           child: Column(
             children: <Widget>[
@@ -99,17 +99,13 @@ class _IssueSection extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(26, 0, 26, 8),
           child: Row(
             children: <Widget>[
-              Icon(
-                icon,
-                size: 16,
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
-              ),
+              Icon(icon, size: 16, color: kcMutedTextColor(context)),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   description,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.55),
+                    color: kcMutedTextColor(context),
                   ),
                 ),
               ),

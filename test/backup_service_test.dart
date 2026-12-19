@@ -60,6 +60,33 @@ void main() {
     );
   });
 
+  test('旧快照清理失败时明确抛出轮转异常', () async {
+    final native = FakeNativeBridge()
+      ..backupFiles = <String>[
+        for (var i = 10; i >= 1; i--)
+          'keycase-20260101-${i.toString().padLeft(6, '0')}.kcbak',
+      ]
+      ..deleteBackupResult = false;
+    final service = BackupService(bridge: native);
+
+    await expectLater(
+      service.writeSnapshot(
+        dirUri: 'content://backup',
+        bytes: Uint8List.fromList(<int>[1]),
+      ),
+      throwsA(isA<BackupRotationException>()),
+    );
+  });
+
+  test('文件选择走原生流式读取，不再依赖缓存路径', () async {
+    final native = FakeNativeBridge()
+      ..importFileBytes = Uint8List.fromList(<int>[4, 5, 6]);
+    final service = BackupService(bridge: native);
+
+    final bytes = await service.pickImportFile(label: 'backup');
+    expect(bytes, <int>[4, 5, 6]);
+  });
+
   test('选择目录与列出快照委托给原生桥', () async {
     final native = FakeNativeBridge()
       ..folder = (uri: 'content://picked', name: 'KeyCase')

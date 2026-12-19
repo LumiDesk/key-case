@@ -62,8 +62,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => value.name,
                       labelOf: (value) => _themeLabel(value, l10n),
                       keyPrefix: 'settings_theme',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(themeMode: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(themeMode: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -76,8 +76,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => value.name,
                       labelOf: (value) => _fontLabel(value, l10n),
                       keyPrefix: 'settings_font',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(fontPreference: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(fontPreference: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -119,8 +119,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => value.isEmpty ? 'system' : value,
                       labelOf: (value) => _languageLabel(value, l10n),
                       keyPrefix: 'settings_language',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(languageCode: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(languageCode: value),
                       ),
                     ),
                   ]),
@@ -131,8 +131,8 @@ class SettingsPage extends StatelessWidget {
                       title: l10n.settingsSecureScreen,
                       subtitle: l10n.settingsSecureScreenDesc,
                       value: preferences.secureScreen,
-                      onChanged: (value) => controller.updatePreferences(
-                        preferences.copyWith(secureScreen: value),
+                      onChanged: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(secureScreen: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -141,9 +141,13 @@ class SettingsPage extends StatelessWidget {
                       title: l10n.settingsClipboardClear,
                       subtitle: l10n.settingsClipboardClearDesc,
                       value: preferences.clipboardAutoClear,
-                      onChanged: (value) => controller.updatePreferences(
-                        preferences.copyWith(clipboardAutoClear: value),
-                      ),
+                      onChanged: (value) {
+                        if (!value) cancelPendingClipboardClear();
+                        controller.updatePreferencesWith(
+                          (current) =>
+                              current.copyWith(clipboardAutoClear: value),
+                        );
+                      },
                     ),
                     const KcRowDivider(),
                     KcMenuRow<int>(
@@ -155,8 +159,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => 'lock_$value',
                       labelOf: (value) => _autoLockLabel(value, l10n),
                       keyPrefix: 'settings_autolock',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(autoLockSeconds: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(autoLockSeconds: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -187,8 +191,8 @@ class SettingsPage extends StatelessWidget {
                       title: l10n.settingsShowCodes,
                       subtitle: l10n.settingsShowCodesDesc,
                       value: preferences.showTokenCodes,
-                      onChanged: (value) => controller.updatePreferences(
-                        preferences.copyWith(showTokenCodes: value),
+                      onChanged: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(showTokenCodes: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -197,8 +201,8 @@ class SettingsPage extends StatelessWidget {
                       title: l10n.settingsShowNext,
                       subtitle: l10n.settingsShowNextDesc,
                       value: preferences.showNextToken,
-                      onChanged: (value) => controller.updatePreferences(
-                        preferences.copyWith(showNextToken: value),
+                      onChanged: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(showNextToken: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -211,8 +215,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => value.name,
                       labelOf: (value) => _groupingLabel(value, l10n),
                       keyPrefix: 'settings_grouping',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(codeGrouping: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(codeGrouping: value),
                       ),
                     ),
                     const KcRowDivider(),
@@ -229,8 +233,8 @@ class SettingsPage extends StatelessWidget {
                       idOf: (value) => value.name,
                       labelOf: (value) => _codeAnimationLabel(value, l10n),
                       keyPrefix: 'settings_code_animation',
-                      onSelected: (value) => controller.updatePreferences(
-                        preferences.copyWith(codeAnimation: value),
+                      onSelected: (value) => controller.updatePreferencesWith(
+                        (current) => current.copyWith(codeAnimation: value),
                       ),
                     ),
                   ]),
@@ -296,8 +300,9 @@ class SettingsPage extends StatelessWidget {
                       // 没选目录时点开关直接去选目录，避免出现「开了但没地方写」。
                       onChanged: preferences.backupTreeUri.isEmpty
                           ? (value) => controller.pickBackupFolder()
-                          : (value) => controller.updatePreferences(
-                              preferences.copyWith(autoSnapshot: value),
+                          : (value) => controller.updatePreferencesWith(
+                              (current) =>
+                                  current.copyWith(autoSnapshot: value),
                             ),
                     ),
                     const KcRowDivider(),
@@ -485,8 +490,8 @@ class SettingsPage extends StatelessWidget {
     String value,
   ) async {
     if (value == 'system') {
-      await controller.updatePreferences(
-        preferences.copyWith(colorMode: ThemeColorMode.system),
+      await controller.updatePreferencesWith(
+        (current) => current.copyWith(colorMode: ThemeColorMode.system),
       );
       return;
     }
@@ -497,8 +502,8 @@ class SettingsPage extends StatelessWidget {
         initialColor: kcPrimaryFor(preferences, Theme.of(context).brightness),
       );
       if (color == null) return;
-      await controller.updatePreferences(
-        preferences.copyWith(
+      await controller.updatePreferencesWith(
+        (current) => current.copyWith(
           colorMode: ThemeColorMode.custom,
           customColorValue: color.toARGB32(),
         ),
@@ -506,8 +511,8 @@ class SettingsPage extends StatelessWidget {
       return;
     }
     final index = int.tryParse(value.replaceFirst('preset', '')) ?? 0;
-    await controller.updatePreferences(
-      preferences.copyWith(
+    await controller.updatePreferencesWith(
+      (current) => current.copyWith(
         colorMode: ThemeColorMode.preset,
         presetIndex: index,
       ),
@@ -553,9 +558,10 @@ class SettingsPage extends StatelessWidget {
       obscure: true,
     );
     if (!context.mounted) return;
+    if (password == null) return;
     await controller.importAegisBytes(
       bytes: bytes,
-      password: (password ?? '').isEmpty ? null : password,
+      password: password.isEmpty ? null : password,
       fallbackTitle: l10n.aegisUnnamed,
     );
   }
@@ -578,7 +584,11 @@ class SettingsPage extends StatelessWidget {
     final l10n = AppLocalizations.of(context);
     final controller = KeyCaseScope.read(context);
     final result = await controller.checkUpdates();
-    if (!context.mounted) return;
+    if (!context.mounted ||
+        !controller.state.isUnlocked ||
+        ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     if (result.failed) {
       KcFeedbackScope.maybeOf(context)?.show(l10n.updateCheckFailed);
       return;

@@ -1861,6 +1861,48 @@ abstract class AppLocalizations {
   /// In zh, this message translates to:
   /// **'共 {count} 条'**
   String itemsCount(int count);
+
+  /// No description provided for @actionShowPassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'显示密码'**
+  String get actionShowPassword;
+
+  /// No description provided for @actionHidePassword.
+  ///
+  /// In zh, this message translates to:
+  /// **'隐藏密码'**
+  String get actionHidePassword;
+
+  /// No description provided for @actionRetry.
+  ///
+  /// In zh, this message translates to:
+  /// **'重试'**
+  String get actionRetry;
+
+  /// No description provided for @scanOpenSettings.
+  ///
+  /// In zh, this message translates to:
+  /// **'打开系统设置'**
+  String get scanOpenSettings;
+
+  /// No description provided for @secondsValue.
+  ///
+  /// In zh, this message translates to:
+  /// **'{seconds} 秒'**
+  String secondsValue(int seconds);
+
+  /// No description provided for @errorVaultNewer.
+  ///
+  /// In zh, this message translates to:
+  /// **'保险库由更新版本的 KeyCase 创建，请先升级应用'**
+  String get errorVaultNewer;
+
+  /// No description provided for @errorBackupRotationFailed.
+  ///
+  /// In zh, this message translates to:
+  /// **'快照已保存，但清理旧备份失败'**
+  String get errorBackupRotationFailed;
 }
 
 class _AppLocalizationsDelegate

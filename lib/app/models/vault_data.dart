@@ -60,18 +60,29 @@ class VaultData {
       throw FormatException('不支持的保险库结构版本：$version');
     }
     final rawItems = json['items'];
+    if (rawItems is! List) {
+      throw const FormatException('保险库条目列表格式不正确');
+    }
+    final items = <VaultItem>[];
+    for (final raw in rawItems) {
+      if (raw is! Map) {
+        throw const FormatException('保险库条目格式不正确');
+      }
+      try {
+        items.add(VaultItem.fromJson(raw.cast<String, Object?>()));
+      } on FormatException {
+        rethrow;
+      } catch (_) {
+        throw const FormatException('保险库条目格式不正确');
+      }
+    }
     return VaultData(
       schemaVersion: currentSchemaVersion,
       vaultId: json['vaultId'] as String? ?? '',
       createdAt:
           DateTime.tryParse(json['createdAt'] as String? ?? '')?.toUtc() ??
           DateTime.now().toUtc(),
-      items: rawItems is List
-          ? rawItems
-                .whereType<Map>()
-                .map((map) => VaultItem.fromJson(map.cast<String, Object?>()))
-                .toList()
-          : const <VaultItem>[],
+      items: items,
     );
   }
 }

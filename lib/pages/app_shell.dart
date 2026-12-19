@@ -30,6 +30,7 @@ class _AppShellState extends State<AppShell> {
   final PageController _pages = PageController();
   int _index = 0;
   bool _tokenDialOpen = false;
+  int? _programmaticTarget;
 
   /// 首页第一次返回后的退出确认窗口；窗口内再次返回才退出应用。
   bool _exitArmed = false;
@@ -54,10 +55,19 @@ class _AppShellState extends State<AppShell> {
       _index = index;
       _tokenDialOpen = false;
     });
-    _pages.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 240),
-      curve: Curves.easeOutCubic,
+    _programmaticTarget = index;
+    unawaited(
+      _pages
+          .animateToPage(
+            index,
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeOutCubic,
+          )
+          .whenComplete(() {
+            if (mounted && _programmaticTarget == index) {
+              _programmaticTarget = null;
+            }
+          }),
     );
   }
 
@@ -105,6 +115,13 @@ class _AppShellState extends State<AppShell> {
         .push(MaterialPageRoute<void>(builder: (_) => const SearchPage()));
   }
 
+  Future<void> _openSecurity() async {
+    _resetExitArm();
+    _closeTokenDial();
+    await Navigator.of(context)
+        .push(MaterialPageRoute<void>(builder: (_) => const SecurityPage()));
+  }
+
   Future<void> _openEditor({
     ItemKind kind = ItemKind.login,
     String? itemId,
@@ -149,6 +166,11 @@ class _AppShellState extends State<AppShell> {
             PageView(
               controller: _pages,
               onPageChanged: (index) {
+                if (_programmaticTarget != null &&
+                    index != _programmaticTarget) {
+                  return;
+                }
+                _programmaticTarget = null;
                 _resetExitArm();
                 setState(() {
                   _index = index;
@@ -159,11 +181,7 @@ class _AppShellState extends State<AppShell> {
                 HomePage(
                   onOpenItem: _openItem,
                   onOpenSearch: _openSearch,
-                  onOpenSecurity: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SecurityPage(),
-                    ),
-                  ),
+                  onOpenSecurity: _openSecurity,
                   onBrowseLogins: () => _openEditor(),
                 ),
                 LoginsPage(onOpenItem: _openItem, onAdd: _openEditor),
@@ -177,11 +195,7 @@ class _AppShellState extends State<AppShell> {
                   onOpenTrash: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const TrashPage()),
                   ),
-                  onOpenSecurity: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const SecurityPage(),
-                    ),
-                  ),
+                  onOpenSecurity: _openSecurity,
                 ),
               ],
             ),

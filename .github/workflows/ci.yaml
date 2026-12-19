@@ -78,5 +78,11 @@ jobs:
         run: |
           APK=build/app/outputs/flutter-apk/app-release.apk
           test -f "$APK"
+          UNEXPECTED=$(unzip -Z1 "$APK" | awk -F/ '/^lib\// {print $2}' | sort -u | grep -vx 'arm64-v8a' || true)
+          if [ -n "$UNEXPECTED" ]; then
+            echo "APK 含意外 ABI 原生库：$UNEXPECTED" >&2
+            exit 1
+          fi
+          unzip -Z1 "$APK" | grep -qx 'lib/arm64-v8a/libflutter.so'
           sha256sum "$APK" > "$APK.sha256"
           cat "$APK.sha256"

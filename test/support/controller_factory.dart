@@ -16,6 +16,7 @@ makeController({
   AppPreferences preferences = const AppPreferences(),
   List<VaultItem> items = const <VaultItem>[],
   bool exists = true,
+  DateTime Function()? now,
 }) {
   final vault = FakeVaultRepository(
     data: testVault(items: items),
@@ -31,6 +32,7 @@ makeController({
     nativeBridge: native,
     biometrics: biometrics,
     backups: backups,
+    now: now,
   );
   addTearDown(controller.dispose);
   return (

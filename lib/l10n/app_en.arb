@@ -42,7 +42,7 @@
   "statSecurity": "Issues",
   "homeFavorites": "Favorites",
   "homeRecent": "Recently updated",
-  "homeSecurityAlert": "{count} items need attention",
+  "homeSecurityAlert": "{count, plural, =1{1 item needs attention} other{{count} items need attention}}",
   "@homeSecurityAlert": {
     "placeholders": {
       "count": {
@@ -219,7 +219,7 @@
   "aegisPasswordHint": "Leave empty for unencrypted exports",
   "googleMigrationTitle": "Google migration link",
   "googleMigrationHint": "otpauth-migration://…",
-  "noticeImported": "Imported {count} items",
+  "noticeImported": "{count, plural, =1{Imported 1 item} other{Imported {count} items}}",
   "@noticeImported": {
     "placeholders": {
       "count": {
@@ -227,7 +227,7 @@
       }
     }
   },
-  "noticeMigrationImported": "Migrated {count} tokens",
+  "noticeMigrationImported": "{count, plural, =1{Migrated 1 token} other{Migrated {count} tokens}}",
   "@noticeMigrationImported": {
     "placeholders": {
       "count": {
@@ -255,7 +255,7 @@
   "iconLibraryTitle": "Icon library",
   "iconLibraryAll": "All",
   "iconLibraryFilter": "Filter by pack",
-  "iconLibraryCount": "{count} icons",
+  "iconLibraryCount": "{count, plural, =1{1 icon} other{{count} icons}}",
   "@iconLibraryCount": {
     "placeholders": {
       "count": {
@@ -334,7 +334,7 @@
       }
     }
   },
-  "timeDaysAgo": "{count} days ago",
+  "timeDaysAgo": "{count, plural, =1{1 day ago} other{{count} days ago}}",
   "@timeDaysAgo": {
     "placeholders": {
       "count": {
@@ -349,5 +349,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "actionShowPassword": "Show password",
+  "actionHidePassword": "Hide password",
+  "actionRetry": "Retry",
+  "scanOpenSettings": "Open system settings",
+  "secondsValue": "{seconds} s",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorVaultNewer": "This vault was created by a newer KeyCase version. Update the app first.",
+  "errorBackupRotationFailed": "Snapshot saved, but old backups could not be cleaned up"
 }

@@ -168,6 +168,7 @@ class FakeNativeBridge extends NativeBridge {
   Uint8List? vaultKey;
   bool storeResult = true;
   bool backupWriteResult = true;
+  bool deleteBackupResult = true;
   bool saveResult = true;
   Object? saveError;
   String? savedName;
@@ -205,6 +206,11 @@ class FakeNativeBridge extends NativeBridge {
   @override
   Future<({String uri, String name})?> pickBackupFolder() async => folder;
 
+  Uint8List? importFileBytes;
+
+  @override
+  Future<Uint8List?> pickImportFile() async => importFileBytes;
+
   @override
   Future<bool> writeBackupFile({
     required String dirUri,
@@ -240,6 +246,7 @@ class FakeNativeBridge extends NativeBridge {
     required String dirUri,
     required List<String> names,
   }) async {
+    if (!deleteBackupResult) return false;
     deletedNames.addAll(names);
     backupFiles = backupFiles.where((name) => !names.contains(name)).toList();
     return true;

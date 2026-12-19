@@ -349,5 +349,19 @@
         "type": "int"
       }
     }
-  }
+  },
+  "actionShowPassword": "显示密码",
+  "actionHidePassword": "隐藏密码",
+  "actionRetry": "重试",
+  "scanOpenSettings": "打开系统设置",
+  "secondsValue": "{seconds} 秒",
+  "@secondsValue": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "errorVaultNewer": "保险库由更新版本的 KeyCase 创建，请先升级应用",
+  "errorBackupRotationFailed": "快照已保存，但清理旧备份失败"
 }

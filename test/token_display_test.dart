@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:keycase/app/app_typography.dart';
@@ -28,12 +30,31 @@ String formattedAt(TotpSecret secret, {int offset = 0}) {
   );
 }
 
+DateTime _fixedNow() =>
+    DateTime.fromMillisecondsSinceEpoch(fixedSeconds * 1000);
+
 void main() {
+  test('隐藏布局为每个非空字符生成等径同心的圆', () {
+    const style = TextStyle(fontFamily: kcCodeFontFamily, fontSize: 30);
+    final layout = kcLayoutHiddenOtp(
+      '•••• ••••',
+      style,
+      textDirection: TextDirection.ltr,
+    );
+    expect(layout.circles, hasLength(8));
+    for (final circle in layout.circles) {
+      expect(circle.width, closeTo(30 * 0.64, 0.01));
+      expect(circle.height, closeTo(30 * 0.64, 0.01));
+      expect(circle.center.dy, closeTo(layout.circles.first.center.dy, 0.01));
+    }
+  });
+
   testWidgets('隐藏令牌显示与原始位数一致的圆点，下一组也只显示圆点', (tester) async {
     final token = testToken();
     final test = makeController(
       preferences: const AppPreferences(codeAnimation: CodeAnimation.off),
       items: <VaultItem>[token],
+      now: _fixedNow,
     );
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
@@ -69,6 +90,13 @@ void main() {
     expect(find.byType(KcHiddenOtpCode), findsNWidgets(2));
     expect(find.text(formatted), findsNothing);
     expect(find.text(nextFormatted), findsNothing);
+    expect(
+      tester
+          .getSemantics(find.byType(KcCodeCapsule).first)
+          .getSemanticsData()
+          .hasAction(SemanticsAction.tap),
+      isTrue,
+    );
     await disposeTestController(tester, test.controller);
   });
 
@@ -77,6 +105,7 @@ void main() {
     final test = makeController(
       preferences: const AppPreferences(codeAnimation: CodeAnimation.off),
       items: <VaultItem>[token],
+      now: _fixedNow,
     );
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
@@ -140,6 +169,7 @@ void main() {
     final test = makeController(
       preferences: const AppPreferences(codeAnimation: CodeAnimation.off),
       items: <VaultItem>[token],
+      now: _fixedNow,
     );
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
@@ -174,6 +204,7 @@ void main() {
     final test = makeController(
       preferences: const AppPreferences(codeAnimation: CodeAnimation.off),
       items: <VaultItem>[token],
+      now: _fixedNow,
     );
     await test.controller.bootstrap();
     await test.controller.unlock('pw');
@@ -210,6 +241,7 @@ void main() {
         codeAnimation: CodeAnimation.off,
       ),
       items: <VaultItem>[token],
+      now: _fixedNow,
     );
     await test.controller.bootstrap();
     await test.controller.unlock('pw');

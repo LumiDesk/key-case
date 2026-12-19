@@ -81,6 +81,23 @@ void main() {
       expect(restored.codeAnimation, CodeAnimation.dust);
       expect(restored.presetIndex, 0);
     });
+
+    test('字段类型错误逐项回落而不抛异常', () {
+      final restored = AppPreferences.fromJson(<String, Object?>{
+        'presetIndex': 'oops',
+        'showTokenCodes': 1,
+        'autoLockSeconds': 999,
+        'customColorValue': 'bad',
+        'backupTreeUri': 42,
+        'themeMode': 3,
+      });
+      expect(restored.presetIndex, 0);
+      expect(restored.showTokenCodes, isTrue);
+      expect(restored.autoLockSeconds, 0);
+      expect(restored.customColorValue, 0xFF2563EB);
+      expect(restored.backupTreeUri, '');
+      expect(restored.themeMode, ThemeModePreference.system);
+    });
   });
 
   group('PreferencesStore', () {
@@ -104,6 +121,20 @@ void main() {
       final loaded = await PreferencesStore().load();
 
       expect(loaded.languageCode, '');
+      expect(loaded.showTokenCodes, isTrue);
+    });
+
+    test('合法 JSON 的字段类型损坏也回落到默认偏好', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        PreferencesStore.storageKey: jsonEncode(<String, Object?>{
+          'presetIndex': 'oops',
+          'showTokenCodes': 1,
+        }),
+      });
+
+      final loaded = await PreferencesStore().load();
+
+      expect(loaded.presetIndex, 0);
       expect(loaded.showTokenCodes, isTrue);
     });
 
@@ -293,6 +324,25 @@ void main() {
         }),
         throwsFormatException,
       );
+    });
+
+    test('VaultData 拒绝非列表条目或混入非对象元素', () {
+      for (final items in <Object?>[
+        'bad',
+        <Object?>[null],
+        <Object?>[42],
+      ]) {
+        expect(
+          () => VaultData.fromJson(<String, Object?>{
+            'schemaVersion': VaultData.currentSchemaVersion,
+            'vaultId': 'v',
+            'createdAt': now.toIso8601String(),
+            'items': items,
+          }),
+          throwsFormatException,
+          reason: '$items',
+        );
+      }
     });
   });
 }

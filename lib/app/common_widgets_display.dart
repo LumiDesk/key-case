@@ -15,22 +15,20 @@ class LetterAvatar extends StatelessWidget {
   final double size;
   final double radius;
 
-  static const List<Color> _palette = <Color>[
-    Color(0xFF2563EB),
-    Color(0xFF0E8C8C),
-    Color(0xFF7C3AED),
-    Color(0xFFD97706),
-    Color(0xFFDB2777),
-    Color(0xFF1F9D55),
-  ];
-
   @override
   Widget build(BuildContext context) {
     final trimmed = seed.trim();
     final letter = trimmed.isEmpty
         ? '?'
         : trimmed.characters.first.toUpperCase();
-    final color = _palette[trimmed.hashCode.abs() % _palette.length];
+    final theme = Theme.of(context);
+    final color =
+        kcAvatarColors[trimmed.hashCode.abs() % kcAvatarColors.length];
+    final background = Color.alphaBlend(
+      color.withValues(alpha: 0.16),
+      kcContentSurfaceColor(theme.brightness),
+    );
+    final foreground = kcEnsureContrast(color, background);
     return Container(
       width: size,
       height: size,
@@ -43,7 +41,7 @@ class LetterAvatar extends StatelessWidget {
         letter,
         style: kcFontWeightStyle(
           FontWeight.w800,
-          base: TextStyle(color: color, fontSize: size * 0.42),
+          base: TextStyle(color: foreground, fontSize: size * 0.42),
         ),
       ),
     );
@@ -110,53 +108,70 @@ class KcHiddenOtpCode extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final resolvedStyle = style ?? DefaultTextStyle.of(context).style;
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: resolvedStyle),
+    final layout = kcLayoutHiddenOtp(
+      text,
+      resolvedStyle,
       textDirection: Directionality.of(context),
       textScaler: MediaQuery.textScalerOf(context),
-      maxLines: 1,
-    )..layout();
-    final boxes = <Rect>[];
-    for (var i = 0; i < text.length; i++) {
-      if (text[i].trim().isEmpty) continue;
-      final glyph = painter.getBoxesForSelection(
-        TextSelection(baseOffset: i, extentOffset: i + 1),
-        boxHeightStyle: ui.BoxHeightStyle.tight,
-        boxWidthStyle: ui.BoxWidthStyle.tight,
-      );
-      if (glyph.isEmpty) continue;
-      boxes.add(glyph.first.toRect());
-    }
-    final size = painter.size;
-    painter.dispose();
-
-    // 圆保持在数字中心，直径略小于 IBM Plex Mono 的字高，避免视觉上连成一片。
-    final diameter = (resolvedStyle.fontSize ?? 14) * 0.64;
-    final centerY = boxes.isEmpty
-        ? 0.0
-        : boxes.map((box) => box.center.dy).reduce((a, b) => a + b) /
-              boxes.length;
-    final circles = boxes
-        .map(
-          (box) => Rect.fromCircle(
-            center: Offset(box.center.dx, centerY),
-            radius: diameter / 2,
-          ),
-        )
-        .toList(growable: false);
+    );
 
     return Semantics(
       label: hiddenOtpCode(text),
       excludeSemantics: true,
       child: CustomPaint(
-        size: size,
+        size: layout.size,
         painter: _KcHiddenOtpPainter(
-          circles: circles,
+          circles: layout.circles,
           color: resolvedStyle.color ?? Colors.black,
         ),
       ),
     );
   }
+}
+
+/// 计算隐藏验证码的几何布局；独立出来便于测试圆点数量与中心位置。
+({Size size, List<Rect> circles}) kcLayoutHiddenOtp(
+  String text,
+  TextStyle style, {
+  required TextDirection textDirection,
+  TextScaler textScaler = TextScaler.noScaling,
+}) {
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: textDirection,
+    textScaler: textScaler,
+    maxLines: 1,
+  )..layout();
+  final boxes = <Rect>[];
+  for (var i = 0; i < text.length; i++) {
+    if (text[i].trim().isEmpty) continue;
+    final glyph = painter.getBoxesForSelection(
+      TextSelection(baseOffset: i, extentOffset: i + 1),
+      boxHeightStyle: ui.BoxHeightStyle.tight,
+      boxWidthStyle: ui.BoxWidthStyle.tight,
+    );
+    if (glyph.isEmpty) continue;
+    boxes.add(glyph.first.toRect());
+  }
+  final size = painter.size;
+  painter.dispose();
+
+  // 圆保持在数字中心，直径略小于 IBM Plex Mono 的字高，避免视觉上连成一片。
+  final diameter = (style.fontSize ?? 14) * 0.64;
+  final centerY = boxes.isEmpty
+      ? 0.0
+      : boxes.map((box) => box.center.dy).reduce((a, b) => a + b) /
+            boxes.length;
+  final circles = boxes
+      .map(
+        (box) => Rect.fromCircle(
+          center: Offset(box.center.dx, centerY),
+          radius: diameter / 2,
+        ),
+      )
+      .toList(growable: false);
+
+  return (size: size, circles: circles);
 }
 
 class _KcHiddenOtpPainter extends CustomPainter {
@@ -456,6 +471,7 @@ class KcCodeCapsule extends StatelessWidget {
     return Semantics(
       button: true,
       label: hidden ? l10n.detailShowCode : l10n.actionCopy,
+      onTap: onTap,
       child: ExcludeSemantics(
         child: Material(
           color: theme.colorScheme.primary.withValues(alpha: 0.08),
@@ -524,7 +540,7 @@ class KcCountdownRing extends StatelessWidget {
         ? kcSemantic(context, kcDanger)
         : theme.colorScheme.primary;
     return Semantics(
-      label: '$remaining s',
+      label: AppLocalizations.of(context).secondsValue(remaining),
       child: ExcludeSemantics(
         child: SizedBox(
           width: size,
@@ -645,23 +661,23 @@ class KcIconGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MediaQuery.withClampedTextScaling(
-      // 2 倍字号下格子会被文字撑破；图标名称只做辅助识别，限制放大。
-      maxScaleFactor: 1.3,
-      child: GridView.builder(
-        padding: padding,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          mainAxisSpacing: 4,
-          crossAxisSpacing: 8,
-          childAspectRatio: 0.82,
-        ),
-        itemCount: icons.length,
-        itemBuilder: (context, index) => _KcIconCell(
-          icon: icons[index],
-          cellKey: '${keyPrefix}_${icons[index].ref}',
-          onTap: () => onIconTap(icons[index]),
-        ),
+    final textScale = (MediaQuery.textScalerOf(context).scale(12) / 12).clamp(
+      1.0,
+      2.0,
+    );
+    return GridView.builder(
+      padding: padding,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 4,
+        mainAxisSpacing: 4,
+        crossAxisSpacing: 8,
+        childAspectRatio: 0.82 / textScale,
+      ),
+      itemCount: icons.length,
+      itemBuilder: (context, index) => _KcIconCell(
+        icon: icons[index],
+        cellKey: '${keyPrefix}_${icons[index].ref}',
+        onTap: () => onIconTap(icons[index]),
       ),
     );
   }
@@ -699,7 +715,7 @@ class _KcIconCell extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: theme.textTheme.labelSmall?.copyWith(
-                color: theme.colorScheme.onSurface.withValues(alpha: 0.72),
+                color: kcSecondaryTextColor(context),
               ),
             ),
             if (icon.pack != IconPackId.simple)
@@ -708,8 +724,8 @@ class _KcIconCell extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  fontSize: 9,
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.42),
+                  fontSize: 10,
+                  color: kcMutedTextColor(context),
                 ),
               ),
           ],
@@ -755,7 +771,7 @@ class KcDetailRow extends StatelessWidget {
               child: Text(
                 label,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurface.withValues(alpha: 0.62),
+                  color: kcMutedTextColor(context),
                 ),
               ),
             ),

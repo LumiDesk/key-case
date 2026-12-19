@@ -16,9 +16,11 @@ Release 标题与提升流程；唯一命令入口是 `dart run scripts/publish.
   dart run scripts/publish.dart patch    # 或 minor / major
   ```
 
-- 脚本会依次：切出 `release/vX.Y.Z` 分支 → 改 `pubspec.yaml` 与 `lib/app/app_version.dart` →
+- 脚本会依次：预检工作区、gh 登录、版本严格递增与分支/tag 未占用 → 切出
+  `release/vX.Y.Z` 分支 → 改 `pubspec.yaml` 与 `lib/app/app_version.dart` →
   `dart format` → `flutter analyze` → `flutter test` → 提交 `chore: release vX.Y.Z` →
-  推送分支 → 开 PR → 等 PR 检查 → 合并（merge commit）→ 回到 `main` → 打 tag → 推送 tag。
+  推送分支 → 开 PR → 等 PR 检查且 `mergeStateStatus=CLEAN`、`mergeable` → 合并（merge commit）→
+  回到 `main` → 打 tag → 推送 tag。本地检查失败会恢复工作区并删除未提交的发版分支。
   `--dry-run` 只打印版本并做必填项检查。
 - `main` 是受保护分支：要求 PR 且状态检查通过。**不要直接 `git push origin main`**，
   发版提交一律经 PR 合并；tag 打在合并进 `main` 的那个 release 提交上。
@@ -38,7 +40,8 @@ Release 标题与提升流程；唯一命令入口是 `dart run scripts/publish.
 ## 3. Release 标题
 
 固定为 `KeyCase X.Y.Z`（**不带 `v`**）。tag 是 `vX.Y.Z`，标题由工作流从 tag 去掉前缀
-自动生成，发布后不手改标题。
+自动生成，发布后不手改标题。构建作业在开始前校验 tag 版本与 `pubspec.yaml`、
+`lib/app/app_version.dart` 完全一致，并通过单独的发布作业上传 APK 与校验和。
 
 ## 4. Release 正文
 
@@ -77,8 +80,9 @@ SHA-256 is published next to the APK.
 
 ## 5. 发布流程
 
-1. 写齐第 2 节的三份文件，提交 `docs: prepare vX.Y.Z release` 并推送 `main`。
-2. 运行 `dart run scripts/publish.dart patch`；脚本自检、提交、打 tag、推送。
+1. 在分支写齐第 2 节的三份文件，提交 `docs: prepare vX.Y.Z release`，经 PR 合并进 `main`。
+2. 在干净的 `main` 上运行 `dart run scripts/publish.dart patch`；脚本自检、提交、走 PR 合并，
+   再打 tag 并推送。
 3. `.github/workflows/release.yml` 构建签名 arm64 APK，创建**预发布**，标题与正文按
    第 3、4 节生成。
 4. 在真机上按 [testing.md](testing.md) 的主链路验收；冷启动、解锁、收藏、备注、

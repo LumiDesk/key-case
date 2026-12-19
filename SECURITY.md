@@ -24,8 +24,9 @@ Protected against:
 - someone who obtains the encrypted `vault.kcv` file without the master
   password or an enrolled biometric credential;
 - a malicious backup, Aegis export, or image file that tries to exhaust memory
-  or crash the app during import (64 MB import cap, bounded KDF/scrypt parameters,
-  header/payload size caps, images downsampled to 256 px);
+  or crash the app during import (hard import cap enforced by a streaming SAF
+  reader before allocation, bounded KDF/scrypt parameters, header/payload size
+  caps, images downsampled to 256 px);
 - accidental plaintext persistence: secrets are not written to logs,
   preferences, caches, or temporary files;
 - screenshots and screen recording: `FLAG_SECURE` is on by default and can be
@@ -67,6 +68,12 @@ authentication-bound; the master password is always available as fallback.
 
 The automatic snapshots and manual exports are the same encrypted container,
 not a plaintext export.
+
+Changing the master password generates a new random vault key, wraps it with
+the new password key, and re-encrypts the payload. A copy of an older backup
+combined with the old password therefore cannot decrypt future data. The
+biometric-enrolled key is invalidated and must be enabled again after a
+password change.
 
 ## Supported versions
 

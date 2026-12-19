@@ -99,11 +99,13 @@ void main() {
       password: 'old-password',
       data: dataWithItem('GitHub'),
     );
+    final oldKey = Uint8List.fromList(repository.session!.vaultKey);
 
     await repository.changePassword(
       currentPassword: 'old-password',
       newPassword: 'new-password',
     );
+    expect(repository.session!.vaultKey, isNot(equals(oldKey)));
 
     await expectLater(
       repository.unlock('old-password'),
@@ -199,6 +201,9 @@ void main() {
   test('保存过程中锁定：不写回、不复活会话', () async {
     final gated = _GatedRepository(directory: directory);
     await gated.create(password: 'password', data: dataWithItem('Before'));
+    final vaultFile = File(p.join(directory.path, VaultRepository.fileName));
+    final beforeBytes = await vaultFile.readAsBytes();
+    final key = gated.session!.vaultKey;
     gated.block = true;
 
     final saving = gated.save(
@@ -211,6 +216,84 @@ void main() {
     await expectLater(saving, throwsA(isA<VaultFormatException>()));
     expect(gated.isUnlocked, isFalse);
     expect(gated.session, isNull);
+    expect(key.every((byte) => byte == 0), isTrue);
+    expect(await vaultFile.readAsBytes(), equals(beforeBytes));
+    final reopened = await gated.unlock('password');
+    expect(reopened.data.items.single.title, 'Before');
+  });
+
+  test('并发会话切换只接受第一个完成的提交', () async {
+    await repository.create(password: 'password', data: dataWithItem('Old'));
+    final secondUnlock = repository.unlock('password');
+    final firstUnlock = repository.unlock('password');
+    final outcomes = await Future.wait(<Future<bool>>[
+      firstUnlock.then(
+        (_) => true,
+        onError: (Object error) {
+          expect(
+            error,
+            isA<VaultFormatException>().having(
+              (value) => value.code,
+              'code',
+              VaultErrorCode.locked,
+            ),
+          );
+          return false;
+        },
+      ),
+      secondUnlock.then(
+        (_) => true,
+        onError: (Object error) {
+          expect(
+            error,
+            isA<VaultFormatException>().having(
+              (value) => value.code,
+              'code',
+              VaultErrorCode.locked,
+            ),
+          );
+          return false;
+        },
+      ),
+    ]);
+    expect(outcomes.where((ok) => ok), hasLength(1));
+    expect(repository.isUnlocked, isTrue);
+  });
+
+  test('解锁与恢复备份并发时不会让旧会话覆盖新会话', () async {
+    await repository.create(password: 'old', data: dataWithItem('Old'));
+    final replacement = await VaultContainer.create(
+      password: 'new',
+      data: dataWithItem('New'),
+      kdfParams: testKdf,
+    );
+
+    final unlockFuture = repository.unlock('old');
+    final replaceFuture = repository.replaceWithBackup(
+      bytes: replacement.bytes,
+      password: 'new',
+    );
+    var unlockWon = false;
+    await Future.wait<void>(<Future<void>>[
+      unlockFuture.then((_) {
+        unlockWon = true;
+      }, onError: (Object _) {}),
+      replaceFuture.then((_) {}, onError: (Object _) {}),
+    ]);
+
+    final opened = await repository
+        .unlock('old')
+        .then<UnlockedVault?>(
+          (session) => session,
+          onError: (Object _) => null,
+        );
+    if (unlockWon) {
+      expect(opened?.data.items.single.title, 'Old');
+    } else {
+      expect(opened, isNull);
+      final newest = await repository.unlock('new');
+      expect(newest.data.items.single.title, 'New');
+    }
   });
 }
 

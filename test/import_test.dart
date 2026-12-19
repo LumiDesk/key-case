@@ -113,6 +113,70 @@ void main() {
         throwsA(isA<AegisImportException>()),
       );
     });
+
+    test('跳过非法 Base32 密钥，不让坏条目进入保险库', () async {
+      final input = utf8Bytes(
+        jsonEncode(<String, Object?>{
+          'version': 1,
+          'db': <String, Object?>{
+            'entries': <Object?>[
+              <String, Object?>{
+                'type': 'totp',
+                'name': 'bad',
+                'issuer': 'Broken',
+                'info': <String, Object?>{'secret': '0189'},
+              },
+              <String, Object?>{
+                'type': 'totp',
+                'name': 'good',
+                'issuer': 'Good',
+                'info': <String, Object?>{'secret': 'JBSWY3DPEHPK3PXP'},
+              },
+            ],
+          },
+        }),
+      );
+      final result = await importAegisVault(input);
+      expect(result.skipped, 1);
+      expect(result.items, hasLength(1));
+      expect(result.items.single.title, 'Good');
+    });
+
+    test('不支持的 scrypt 参数不会被误报成密码错误', () async {
+      final input = utf8Bytes(
+        jsonEncode(<String, Object?>{
+          'version': 1,
+          'header': <String, Object?>{
+            'slots': <Object?>[
+              <String, Object?>{
+                'type': 1,
+                'n': 3,
+                'r': 1,
+                'p': 1,
+                'salt': '00',
+                'key': '00',
+                'key_params': <String, Object?>{'nonce': '00', 'tag': '00'},
+              },
+            ],
+            'params': <String, Object?>{
+              'nonce': '000000000000000000000000',
+              'tag': '00000000000000000000000000000000',
+            },
+          },
+          'db': base64Encode(List<int>.filled(16, 0)),
+        }),
+      );
+      await expectLater(
+        importAegisVault(input, password: 'pw'),
+        throwsA(
+          isA<AegisImportException>().having(
+            (error) => error.code,
+            'code',
+            AegisErrorCode.unsupported,
+          ),
+        ),
+      );
+    });
   });
 
   group('Google 迁移', () {

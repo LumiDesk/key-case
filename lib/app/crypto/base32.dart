@@ -9,15 +9,39 @@ import 'dart:typed_data';
 const String _alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 Uint8List base32Decode(String input) {
+  final normalized = input.toUpperCase().replaceAll(RegExp(r'[\s\-]'), '');
+  if (normalized.isEmpty) {
+    throw const FormatException('Base32 内容为空');
+  }
+
+  final paddingStart = normalized.indexOf('=');
+  final dataText = paddingStart < 0
+      ? normalized
+      : normalized.substring(0, paddingStart);
+  final padding = paddingStart < 0 ? '' : normalized.substring(paddingStart);
+  if (padding.isNotEmpty && padding.replaceAll('=', '').isNotEmpty) {
+    throw FormatException('Base32 填充位置不合法', input);
+  }
+  if (dataText.isEmpty) {
+    throw const FormatException('Base32 内容为空');
+  }
+  const validRemainders = <int>{0, 2, 4, 5, 7};
+  final remainder = dataText.length % 8;
+  if (!validRemainders.contains(remainder)) {
+    throw FormatException('Base32 长度不合法', input);
+  }
+  if (padding.isNotEmpty) {
+    final expectedPadding = remainder == 0 ? 0 : 8 - remainder;
+    if (padding.length != expectedPadding) {
+      throw FormatException('Base32 填充数量不合法', input);
+    }
+  }
+
   final buffer = StringBuffer();
-  for (final rune in input.toUpperCase().split('')) {
-    if (rune == '=' || rune == ' ' || rune == '-' || rune == '\t') continue;
+  for (final rune in dataText.split('')) {
     buffer.write(rune);
   }
   final text = buffer.toString();
-  if (text.isEmpty) {
-    throw const FormatException('Base32 内容为空');
-  }
 
   final out = BytesBuilder(copy: false);
   var bitBuffer = 0;
@@ -33,6 +57,12 @@ Uint8List base32Decode(String input) {
       bitCount -= 8;
       out.addByte((bitBuffer >> bitCount) & 0xFF);
     }
+  }
+  if (out.length == 0) {
+    throw const FormatException('Base32 内容不足');
+  }
+  if (bitCount > 0 && (bitBuffer & ((1 << bitCount) - 1)) != 0) {
+    throw FormatException('Base32 尾随位不为零', input);
   }
   return out.toBytes();
 }

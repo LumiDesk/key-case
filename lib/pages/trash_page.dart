@@ -25,7 +25,6 @@ class TrashPage extends StatelessWidget {
 
     return Scaffold(
       body: SafeArea(
-        bottom: false,
         child: KcPage(
           child: Column(
             children: <Widget>[
@@ -166,7 +165,7 @@ class _TrashRow extends StatelessWidget {
                   Text(
                     formatRelative(context, item.deletedAt!),
                     style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
+                      color: kcMutedTextColor(context),
                     ),
                   ),
               ],

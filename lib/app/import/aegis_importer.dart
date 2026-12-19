@@ -125,30 +125,69 @@ Future<Map<String, Object?>> _decryptDatabase({
   final ciphertext = _decodeBase64(encryptedBase64);
   final nonce = _decodeHex(params['nonce']);
   final tag = _decodeHex(params['tag']);
-  if (nonce == null || tag == null) {
+  if (nonce == null || tag == null || nonce.length != 12 || tag.length != 16) {
     throw const AegisImportException(AegisErrorCode.notAegis);
   }
 
-  Object? lastError;
+  AegisImportException? structuralError;
+  Object? lastAuthError;
+  var attemptedPasswordSlot = false;
+  var sawPasswordSlot = false;
   for (final rawSlot in slots) {
     if (rawSlot is! Map) continue;
     final slot = rawSlot.cast<String, Object?>();
     if ((slot['type'] as num?)?.toInt() != _passwordSlotType) continue;
+    sawPasswordSlot = true;
+    final Uint8List masterKey;
     try {
-      final masterKey = await _decryptSlot(slot, password);
-      final plaintext = await _gcmDecrypt(masterKey, ciphertext, nonce, tag);
+      masterKey = await _decryptSlot(slot, password);
+    } on AeadException catch (error) {
+      attemptedPasswordSlot = true;
+      lastAuthError = error;
+      continue;
+    } on AegisImportException catch (error) {
+      structuralError ??= error;
+      continue;
+    } catch (error) {
+      structuralError ??= AegisImportException(
+        AegisErrorCode.notAegis,
+        '$error',
+      );
+      continue;
+    }
+    final Uint8List plaintext;
+    try {
+      plaintext = await _gcmDecrypt(masterKey, ciphertext, nonce, tag);
+    } on AeadException catch (error) {
+      attemptedPasswordSlot = true;
+      lastAuthError = error;
+      continue;
+    } catch (error) {
+      structuralError ??= AegisImportException(
+        AegisErrorCode.notAegis,
+        '$error',
+      );
+      continue;
+    }
+    try {
       final decoded = jsonDecode(utf8.decode(plaintext));
       if (decoded is! Map) {
         throw const AegisImportException(AegisErrorCode.notAegis);
       }
       return decoded.cast<String, Object?>();
-    } on AegisImportException catch (error) {
-      lastError = error;
+    } on AegisImportException {
+      rethrow;
     } catch (error) {
-      lastError = error;
+      throw AegisImportException(AegisErrorCode.notAegis, '$error');
     }
   }
-  throw AegisImportException(AegisErrorCode.wrongPassword, '$lastError');
+  if (!sawPasswordSlot) {
+    throw const AegisImportException(AegisErrorCode.unsupported);
+  }
+  if (attemptedPasswordSlot) {
+    throw AegisImportException(AegisErrorCode.wrongPassword, '$lastAuthError');
+  }
+  throw structuralError ?? const AegisImportException(AegisErrorCode.notAegis);
 }
 
 Future<Uint8List> _decryptSlot(
@@ -181,6 +220,9 @@ Future<Uint8List> _decryptSlot(
   final nonce = _decodeHex(keyParams['nonce']);
   final tag = _decodeHex(keyParams['tag']);
   if (nonce == null || tag == null) {
+    throw const AegisImportException(AegisErrorCode.notAegis);
+  }
+  if (nonce.length != 12 || tag.length != 16 || encryptedKey.isEmpty) {
     throw const AegisImportException(AegisErrorCode.notAegis);
   }
 
@@ -250,6 +292,13 @@ VaultItem? _convertEntry(
   final infoMap = info.cast<String, Object?>();
   final secret = (infoMap['secret'] as String? ?? '').trim();
   if (secret.isEmpty) return null;
+  final normalizedSecret = normalizeBase32(secret);
+  if (normalizedSecret.isEmpty) return null;
+  try {
+    if (base32Decode(secret).isEmpty) return null;
+  } on FormatException {
+    return null;
+  }
 
   final otpType = switch ((entry['type'] as String?)?.toLowerCase()) {
     'hotp' => OtpType.hotp,
@@ -278,7 +327,7 @@ VaultItem? _convertEntry(
     token: TokenData(
       secret: TotpSecret(
         type: otpType,
-        secret: normalizeBase32(secret),
+        secret: normalizedSecret,
         algorithm: otpType == OtpType.steam ? OtpHashAlgorithm.sha1 : algorithm,
         digits: otpType == OtpType.steam ? 5 : ((digits ?? 6) == 8 ? 8 : 6),
         period: otpType == OtpType.steam

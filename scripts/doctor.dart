@@ -21,7 +21,12 @@ Future<void> main() async {
   }
 
   final java = await _capture(<String>['java', '-version']);
-  print(java == null ? '[x] 找不到 java' : '[ok] java 可用');
+  if (java == null) {
+    print('[x] 找不到 java');
+    failed = true;
+  } else {
+    print('[ok] java 可用');
+  }
 
   final androidHome =
       Platform.environment['ANDROID_HOME'] ??

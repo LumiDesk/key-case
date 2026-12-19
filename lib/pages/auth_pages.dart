@@ -69,6 +69,9 @@ class _CreateVaultPageState extends State<CreateVaultPage> {
                   onChanged: (_) => setState(() {}),
                   suffix: IconButton(
                     onPressed: () => setState(() => _obscure = !_obscure),
+                    tooltip: _obscure
+                        ? l10n.actionShowPassword
+                        : l10n.actionHidePassword,
                     icon: Icon(
                       _obscure
                           ? Icons.visibility_outlined
@@ -105,7 +108,7 @@ class _CreateVaultPageState extends State<CreateVaultPage> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                _RecoveryActions(mode: _AuthTitle.create),
+                _RecoveryActions(mode: _AuthTitle.create, enabled: !state.busy),
               ],
             ),
           ),
@@ -216,6 +219,9 @@ class _UnlockPageState extends State<UnlockPage> with WidgetsBindingObserver {
                     },
                     suffix: IconButton(
                       onPressed: () => setState(() => _obscure = !_obscure),
+                      tooltip: _obscure
+                          ? l10n.actionShowPassword
+                          : l10n.actionHidePassword,
                       icon: Icon(
                         _obscure
                             ? Icons.visibility_outlined
@@ -262,7 +268,10 @@ class _UnlockPageState extends State<UnlockPage> with WidgetsBindingObserver {
                     ),
                   ],
                   const SizedBox(height: 8),
-                  const _RecoveryActions(mode: _AuthTitle.unlock),
+                  _RecoveryActions(
+                    mode: _AuthTitle.unlock,
+                    enabled: !state.busy,
+                  ),
                 ],
               ),
             ),
@@ -277,9 +286,10 @@ enum _AuthTitle { create, unlock }
 
 /// 锁定/创建页的恢复入口：导入加密备份；已存在库时允许删除重来。
 class _RecoveryActions extends StatelessWidget {
-  const _RecoveryActions({required this.mode});
+  const _RecoveryActions({required this.mode, required this.enabled});
 
   final _AuthTitle mode;
+  final bool enabled;
 
   @override
   Widget build(BuildContext context) {
@@ -287,13 +297,13 @@ class _RecoveryActions extends StatelessWidget {
     return Column(
       children: <Widget>[
         TextButton.icon(
-          onPressed: () => _restoreFromBackup(context),
+          onPressed: enabled ? () => _restoreFromBackup(context) : null,
           icon: const Icon(Icons.settings_backup_restore_rounded, size: 18),
           label: Text(l10n.restoreFromBackup),
         ),
         if (mode == _AuthTitle.unlock)
           TextButton(
-            onPressed: () => _deleteVault(context),
+            onPressed: enabled ? () => _deleteVault(context) : null,
             style: TextButton.styleFrom(
               foregroundColor: kcSemantic(context, kcDanger),
             ),
@@ -375,7 +385,7 @@ class _AuthHero extends StatelessWidget {
           subtitle,
           textAlign: TextAlign.center,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+            color: kcSecondaryTextColor(context),
           ),
         ),
       ],

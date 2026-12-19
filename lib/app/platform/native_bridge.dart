@@ -36,6 +36,17 @@ class NativeBridge {
     }
   }
 
+  Future<void> openAppSettings() async {
+    if (!_supported) return;
+    try {
+      await _channel.invokeMethod<void>('openAppSettings');
+    } on PlatformException catch (error) {
+      AppLogger.warn('openAppSettings failed: ${error.code}');
+    } on MissingPluginException {
+      AppLogger.warn('openAppSettings: native channel missing');
+    }
+  }
+
   /// 用 Keystore 密钥加密 vault key 并落盘。失败返回 false。
   Future<bool> storeVaultKey({
     required Uint8List key,
@@ -97,11 +108,40 @@ class NativeBridge {
       if (uri == null || uri.isEmpty) return null;
       return (uri: uri, name: name ?? '');
     } on PlatformException catch (error) {
-      AppLogger.warn('pickBackupFolder failed: ${error.message}');
-      return null;
+      AppLogger.warn('pickBackupFolder failed: ${error.code}');
+      rethrow;
     } on MissingPluginException {
       AppLogger.warn('pickBackupFolder: native channel missing');
-      return null;
+      rethrow;
+    }
+  }
+
+  /// 选一份备份/Aegis 导出文件，由原生流式读取并执行大小上限。
+  /// 不把所选文件复制到应用缓存。
+  Future<Uint8List?> pickImportFile() async {
+    if (!_supported) return null;
+    try {
+      return await _channel.invokeMethod<Uint8List>('pickImportFile');
+    } on PlatformException catch (error) {
+      AppLogger.warn('pickImportFile failed: ${error.code}');
+      rethrow;
+    } on MissingPluginException {
+      AppLogger.warn('pickImportFile: native channel missing');
+      rethrow;
+    }
+  }
+
+  /// 切换备份目录后释放旧目录的持久 SAF 授权。
+  Future<void> releaseBackupFolder(String dirUri) async {
+    if (!_supported || dirUri.isEmpty) return;
+    try {
+      await _channel.invokeMethod<void>('releaseBackupFolder', {
+        'dirUri': dirUri,
+      });
+    } on PlatformException catch (error) {
+      AppLogger.warn('releaseBackupFolder failed: ${error.code}');
+    } on MissingPluginException {
+      AppLogger.warn('releaseBackupFolder: native channel missing');
     }
   }
 
@@ -161,10 +201,11 @@ class NativeBridge {
       });
       return files ?? const <String>[];
     } on PlatformException catch (error) {
-      AppLogger.warn('listBackupFiles failed: ${error.message}');
-      return const <String>[];
+      AppLogger.warn('listBackupFiles failed: ${error.code}');
+      rethrow;
     } on MissingPluginException {
-      return const <String>[];
+      AppLogger.warn('listBackupFiles: native channel missing');
+      rethrow;
     }
   }
 

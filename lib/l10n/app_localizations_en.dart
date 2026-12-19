@@ -138,7 +138,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String homeSecurityAlert(int count) {
-    return '$count items need attention';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items need attention',
+      one: '1 item needs attention',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -666,12 +672,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String noticeImported(int count) {
-    return 'Imported $count items';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count items',
+      one: 'Imported 1 item',
+    );
+    return '$_temp0';
   }
 
   @override
   String noticeMigrationImported(int count) {
-    return 'Migrated $count tokens';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Migrated $count tokens',
+      one: 'Migrated 1 token',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -738,7 +756,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String iconLibraryCount(int count) {
-    return '$count icons';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count icons',
+      one: '1 icon',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -925,7 +949,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String timeDaysAgo(int count) {
-    return '$count days ago';
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count days ago',
+      one: '1 day ago',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -938,4 +968,29 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get actionShowPassword => 'Show password';
+
+  @override
+  String get actionHidePassword => 'Hide password';
+
+  @override
+  String get actionRetry => 'Retry';
+
+  @override
+  String get scanOpenSettings => 'Open system settings';
+
+  @override
+  String secondsValue(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get errorVaultNewer =>
+      'This vault was created by a newer KeyCase version. Update the app first.';
+
+  @override
+  String get errorBackupRotationFailed =>
+      'Snapshot saved, but old backups could not be cleaned up';
 }

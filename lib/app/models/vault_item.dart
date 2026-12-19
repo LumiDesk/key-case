@@ -4,7 +4,7 @@ import 'totp_secret.dart';
 
 /// 条目类型：登录项（账号 + 密码）或动态令牌。
 ///
-/// v2 起两类条目共用公共字段，但各自持有独立的 payload：
+/// 两类条目共用公共字段，但各自持有独立的 payload：
 /// - 登录项只有 [LoginData]；
 /// - 令牌只有 [TokenData]。
 /// 这样 `password/urls` 不会出现在令牌上，`totp` 也不会出现在登录项上。
