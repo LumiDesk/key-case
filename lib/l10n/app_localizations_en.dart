@@ -352,16 +352,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsAppearance => 'Appearance';
 
   @override
+  String get settingsAppearanceDesc =>
+      'Display mode, accent color, and language';
+
+  @override
   String get settingsTheme => 'Display mode';
-
-  @override
-  String get settingsAppFont => 'App font';
-
-  @override
-  String get fontBundled => 'Built-in font';
-
-  @override
-  String get fontSystem => 'System font';
 
   @override
   String get settingsLanguage => 'Language';
@@ -410,6 +405,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsSecurity => 'Security';
+
+  @override
+  String get settingsSecurityDesc =>
+      'Screenshots, auto-lock, fingerprint, and master password';
 
   @override
   String get settingsSecureScreen => 'Block screenshots';
@@ -462,6 +461,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTokens => 'Tokens';
 
   @override
+  String get settingsTokensDesc => 'Code display, grouping, and transition';
+
+  @override
   String get settingsShowCodes => 'Show codes';
 
   @override
@@ -508,6 +510,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsData => 'Data';
 
   @override
+  String get settingsDataBackup => 'Data and backup';
+
+  @override
+  String get settingsDataBackupDesc => 'Import, export, snapshots, and trash';
+
+  @override
   String get settingsExport => 'Export encrypted backup';
 
   @override
@@ -529,6 +537,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAbout => 'About';
+
+  @override
+  String get settingsAboutDesc => 'Version, updates, privacy, and licenses';
 
   @override
   String get settingsVersion => 'Version';

@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:anchored_menu/anchored_menu.dart';
 import 'package:flutter/material.dart';
 
-import 'app_typography.dart';
 import 'models/models.dart';
 
 // 画布与内容基色：一律不透明实色，不做玻璃/模糊/渐变。
@@ -180,15 +179,19 @@ ThemeData buildKeyCaseTheme({
     surface: canvas,
     onSurface: isDark ? const Color(0xFFF0F3F8) : kcInk,
   );
-  final fontFamily = preferences.fontPreference == AppFontPreference.bundled
-      ? kcBundledFontFamily
-      : null;
-
+  // 开关开启时始终使用白色圆点。主色在深色模式下可能被提亮到需要黑色前景，
+  // 但那个前景只适合文字/图标；开关圆点若跟着变黑，在卡片上会非常突兀。
+  // 如果主色本身太亮，无法与白色圆点保持 3:1 对比，就只把开关轨道压暗。
+  const switchThumb = Color(0xFFFFFFFF);
+  final switchTrack = kcEnsureContrast(
+    seedScheme.primary,
+    switchThumb,
+    minContrast: 3,
+  );
   final base = ThemeData(
     useMaterial3: true,
     brightness: brightness,
     colorScheme: colorScheme,
-    fontFamily: fontFamily,
     scaffoldBackgroundColor: canvas,
     useSystemColors: useSystemColors,
     visualDensity: VisualDensity.compact,
@@ -239,12 +242,10 @@ ThemeData buildKeyCaseTheme({
     ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? seedScheme.onPrimary : null,
+        (states) => states.contains(WidgetState.selected) ? switchThumb : null,
       ),
       trackColor: WidgetStateProperty.resolveWith(
-        (states) =>
-            states.contains(WidgetState.selected) ? seedScheme.primary : null,
+        (states) => states.contains(WidgetState.selected) ? switchTrack : null,
       ),
     ),
     inputDecorationTheme: InputDecorationTheme(

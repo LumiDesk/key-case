@@ -53,7 +53,7 @@ flutter:
   generate: true
 
   assets:
-    - assets/fonts/LICENSE-IBMPlex.txt
+    - assets/fonts/JetBrainsMono-OFL.txt
     # 内置图标包：目录声明不递归，必须把每套包的 SVG 子目录单独列出。
     - assets/iconpacks/aegis-simple-icons-v269/
     - assets/iconpacks/aegis-simple-icons-v269/SVG/
@@ -63,15 +63,10 @@ flutter:
     - assets/iconpacks/aegis-icons/SVG/
 
   fonts:
-    - family: KeyCasePlex
+    # 仅用于验证码：JetBrains Mono 的数字、大写字母与空格子集。
+    - family: KeyCaseCode
       fonts:
-        - asset: assets/fonts/IBMPlexSansSC-Regular.ttf
+        - asset: assets/fonts/JetBrainsMono-Regular.ttf
           weight: 400
-        - asset: assets/fonts/IBMPlexSansSC-Bold.ttf
-          weight: 700
-    - family: KeyCasePlexMono
-      fonts:
-        - asset: assets/fonts/IBMPlexMono-Regular.ttf
-          weight: 400
-        - asset: assets/fonts/IBMPlexMono-Bold.ttf
+        - asset: assets/fonts/JetBrainsMono-Bold.ttf
           weight: 700

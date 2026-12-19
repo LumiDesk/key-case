@@ -2,6 +2,17 @@
 
 All notable user-visible changes are recorded here. Internal refactors, tests and docs are not.
 
+## [Unreleased]
+
+### Changed
+
+- Settings is organized into category pages for appearance, security, tokens, data and backup, and about; the icon entry opens the icon library directly.
+- The interface follows the Android system font. Verification codes use a compact JetBrains Mono subset for digits, uppercase letters, and spaces, and the app font setting is removed along with the full bundled UI font.
+
+### Fixed
+
+- Enabled switches now show a light thumb in dark mode and when a preset accent would otherwise select a black foreground.
+
 ## [1.2.4] - 2026-12-19
 
 ### Added

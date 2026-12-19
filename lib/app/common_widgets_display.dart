@@ -156,7 +156,7 @@ class KcHiddenOtpCode extends StatelessWidget {
   final size = painter.size;
   painter.dispose();
 
-  // 圆保持在数字中心，直径略小于 IBM Plex Mono 的字高，避免视觉上连成一片。
+  // 圆保持在字符中心，直径略小于验证码字体的字高，避免视觉上连成一片。
   final diameter = (style.fontSize ?? 14) * 0.64;
   final centerY = boxes.isEmpty
       ? 0.0

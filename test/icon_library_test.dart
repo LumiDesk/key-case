@@ -28,14 +28,10 @@ void main() {
         onOpenSecurity: () {},
       ),
     );
-    await tester.scrollUntilVisible(
-      find.text('浏览图标'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('浏览图标'), findsOneWidget);
+    final iconEntry = find.byKey(const ValueKey<String>('settings_open_icons'));
+    expect(iconEntry, findsOneWidget);
 
-    await tester.tap(find.text('浏览图标'));
+    await tester.tap(iconEntry);
     await tester.pumpAndSettle();
 
     expect(find.byType(IconLibraryPage), findsOneWidget);

@@ -10,7 +10,7 @@ import 'package:keycase/main.dart';
 import 'package:keycase/pages/auth_pages.dart';
 import 'package:keycase/pages/detail_page.dart';
 import 'package:keycase/pages/editor_page.dart';
-import 'package:keycase/pages/settings_page.dart';
+import 'package:keycase/pages/settings_sections.dart';
 
 import 'support/controller_factory.dart';
 import 'support/fakes.dart';
@@ -237,8 +237,13 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('nav_settings')));
     await tester.pumpAndSettle();
 
+    await tester.tap(
+      find.byKey(const ValueKey<String>('settings_open_security')),
+    );
+    await tester.pumpAndSettle();
+
     final settingsScrollable = find.descendant(
-      of: find.byType(SettingsPage),
+      of: find.byType(SecuritySettingsPage),
       matching: find.byType(Scrollable),
     );
     await tester.scrollUntilVisible(
