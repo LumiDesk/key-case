@@ -28,7 +28,7 @@ class SettingsPage extends StatelessWidget {
     required this.onOpenSecurity,
   });
 
-  static const String _githubUrl = 'https://github.com/LumiDesk/key-case';
+  static const String _githubUrl = 'https://github.com/LumiDesk/keycase';
 
   final VoidCallback onLock;
   final VoidCallback onOpenTrash;

@@ -6,7 +6,7 @@
 
 No account. No cloud. No telemetry. One encrypted vault on your device.
 
-[![CI](https://github.com/LumiDesk/key-case/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/LumiDesk/key-case/actions/workflows/ci.yaml)
+[![CI](https://github.com/LumiDesk/keycase/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/LumiDesk/keycase/actions/workflows/ci.yaml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Android-3DDC84?logo=android&logoColor=white)
 ![Flutter](https://img.shields.io/badge/Flutter-3.47.2-02569B?logo=flutter&logoColor=white)

@@ -1145,7 +1145,7 @@ abstract class AppLocalizations {
   /// No description provided for @settingsGithubDesc.
   ///
   /// In zh, this message translates to:
-  /// **'github.com/LumiDesk/key-case'**
+  /// **'github.com/LumiDesk/keycase'**
   String get settingsGithubDesc;
 
   /// No description provided for @settingsDanger.

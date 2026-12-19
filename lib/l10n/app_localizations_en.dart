@@ -544,7 +544,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsGithub => 'GitHub';
 
   @override
-  String get settingsGithubDesc => 'github.com/LumiDesk/key-case';
+  String get settingsGithubDesc => 'github.com/LumiDesk/keycase';
 
   @override
   String get settingsDanger => 'Danger zone';

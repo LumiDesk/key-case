@@ -42,7 +42,7 @@ void main() {
 
     expect(find.text('暂无'), findsOneWidget);
     expect(find.text('GitHub'), findsOneWidget);
-    expect(find.text('github.com/LumiDesk/key-case'), findsOneWidget);
+    expect(find.text('github.com/LumiDesk/keycase'), findsOneWidget);
     await disposeTestController(tester, test.controller);
   });
 

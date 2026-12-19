@@ -7,7 +7,7 @@ request is the user-triggered GitHub release check.
 ## Reporting a vulnerability
 
 Please use GitHub's **private security advisory** flow for
-[LumiDesk/key-case](https://github.com/LumiDesk/key-case/security/advisories/new)
+[LumiDesk/keycase](https://github.com/LumiDesk/keycase/security/advisories/new)
 instead of a public issue. Include:
 
 - the affected version (`Settings → About` shows it),

@@ -4,6 +4,10 @@ All notable user-visible changes are recorded here. Internal refactors, tests an
 
 ## [Unreleased]
 
+### Changed
+
+- Update checks and project links now use the renamed `LumiDesk/keycase` repository.
+
 ## [1.2.3] - 2026-12-15
 
 ### Changed

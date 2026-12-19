@@ -181,7 +181,7 @@
   "settingsLicensesDesc": "Flutter and bundled components",
   "settingsPrivacyBody": "KeyCase uploads nothing: no account, no sync, no analytics. Everything lives in the encrypted container on this device.",
   "settingsGithub": "GitHub",
-  "settingsGithubDesc": "github.com/LumiDesk/key-case",
+  "settingsGithubDesc": "github.com/LumiDesk/keycase",
   "settingsDanger": "Danger zone",
   "settingsDeleteVault": "Delete vault",
   "settingsDeleteVaultDesc": "Permanently delete every password and token on this device",
