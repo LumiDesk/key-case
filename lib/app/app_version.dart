@@ -1,2 +1,2 @@
-const String kAppVersion = '1.2.4';
-const int kAppBuildNumber = 23;
+const String kAppVersion = '1.2.5';
+const int kAppBuildNumber = 24;
